@@ -2,14 +2,20 @@ FROM ubuntu:20.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# 替换清华源并安装最小运行时依赖
-RUN sed -i 's|http://archive.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list \
-    && apt-get update && apt-get install -y \
+# 优化 1: 禁用 APT 语言翻译包下载
+RUN echo 'Acquire::Languages "none";' > /etc/apt/apt.conf.d/99translations
+
+# 优化 2: 替换清华源（包括安全更新源）并安装最小运行时依赖（添加 --no-install-recommends 且深度清理缓存）
+RUN sed -i -e 's|http://archive.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' \
+           -e 's|http://security.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' \
+           /etc/apt/sources.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
         apache2 \
         libdb5.3 \
         libcurl4 \
         libqt5core5a \
-    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
     && rm -f /etc/apache2/sites-enabled/*default*
 
 # 安装 Apache 模块

@@ -48,7 +48,7 @@ echo "[2/6] 正在构建 spacelib (CMake)..." | tee -a "${LOG_FILE}"
 cd "${BUILD_SL}"
 cmake -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
       -DCMAKE_BUILD_TYPE=Release \
-      -DSL_TEST=OFF \
+      -DSL_TEST=ON \
       "${WKSP_DIR}/src/spacelib" >> "${LOG_FILE}" 2>&1
 make -j$(nproc) install >> "${LOG_FILE}" 2>&1
 

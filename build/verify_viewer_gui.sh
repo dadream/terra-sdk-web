@@ -2,7 +2,7 @@
 # Terraviz 可视化验证脚本 (支持 GUI)
 # 用于启动旧版 Viewer 并生成用于 Wasm 对齐的 Ground Truth 日志
 
-ROOT_DIR=$(cd "$(dirname "$0")" && pwd)
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 
 # 1. 配置 X11 转发 (参考 run_wsl_x410-1.sh)
 export DISPLAY=:0

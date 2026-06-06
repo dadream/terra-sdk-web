@@ -5,15 +5,20 @@ FROM ubuntu:20.04
 ENV DEBIAN_FRONTEND=noninteractive
 ENV XDG_RUNTIME_DIR=/tmp/runtime-docker
 
-# 替换为国内镜像源（清华源）
-RUN sed -i 's|http://archive.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
+# 优化 1: 禁用 APT 语言翻译包下载以减少更新时间和索引大小
+RUN echo 'Acquire::Languages "none";' > /etc/apt/apt.conf.d/99translations
 
-# 安装依赖和 Qt 开发库
-RUN apt-get update && apt-get install -y \
+# 优化 2: 同时替换 archive 和 security 为国内镜像源（清华源），加速所有包的下载
+RUN sed -i -e 's|http://archive.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' \
+           -e 's|http://security.ubuntu.com/ubuntu/|http://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' \
+           /etc/apt/sources.list
+
+# 安装依赖和 Qt 开发库（已移除 qtcreator 并添加 --no-install-recommends）
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     cmake git wget sudo vim \
     libgl1-mesa-dev libglu1-mesa-dev freeglut3-dev mesa-utils \
-    qt5-default qtcreator \
+    qt5-default libqt5opengl5-dev \
     x11-apps xauth \
     libdb-dev libdb++-dev \
     libtinyxml-dev \
@@ -24,10 +29,12 @@ RUN apt-get update && apt-get install -y \
     libgle3-dev glew-utils libglew-dev \
     curl libcurl4-openssl-dev \
     apache2 apache2-dev \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
-# 创建并设置 /tmp/runtime-docker 目录权限
-RUN mkdir -p /tmp/runtime-docker && chmod 0700 /tmp/runtime-docker
+# 优化 3: 创建并将 /tmp/runtime-docker 设为 1777 权限（带粘滞位的全局可写，类似于 /tmp）
+# 解决在使用 `docker run --user` 传入不同宿主机 UID 时，因所有者不符导致 Qt 无法使用该目录的权限问题
+RUN mkdir -p /tmp/runtime-docker && chmod 1777 /tmp/runtime-docker
 
 # 创建一个新的用户和用户组，使用与宿主机用户相同的 UID 和 GID
 ARG UID=1000
