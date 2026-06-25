@@ -1,5 +1,6 @@
 #include <vic/cbdam/base/byte_array_accessor.hpp>
 #include <vic/cbdam/base/coordinate_transform.hpp>
+#include <vic/cbdam/base/delta_codec.hpp>
 #include <vic/cbdam/base/diamond_vertices.hpp>
 #include <vic/cbdam/base/grid_diamond.hpp>
 #include <vic/cbdam/base/grid_diamond_state.hpp>
@@ -149,6 +150,42 @@ int check_grid_diamond_state_flags_and_serialization() {
       restored.has_fragment(1) != state.has_fragment(1) ||
       !in.off()) {
     return fail("grid_diamond_state serialization roundtrip changed");
+  }
+
+  return 0;
+}
+
+int check_delta_codec_root_distribution() {
+  typedef cbdam::delta_codec<cbdam::height_operator,
+                             cbdam::diamond_vertices> codec_t;
+
+  codec_t codec;
+  codec.init(2);
+
+  codec_t::array2_t offset(3, 3);
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      offset(y, x) = 10 * y + x;
+    }
+  }
+
+  cbdam::reference_counted_owner owner;
+  cbdam::diamond_vertices root0(&owner, 6, false);
+  cbdam::diamond_vertices root1(&owner, 6, false);
+  codec.distribute_data_to_root(offset,
+                                cbdam::grid_diamond::canonical_root(0),
+                                &root0,
+                                &root1);
+
+  const int32_t expected_root0[] = {0, 1, 2, 10, 11, 20};
+  const int32_t expected_root1[] = {22, 21, 20, 12, 11, 2};
+  for (std::size_t i = 0; i < 6; ++i) {
+    if (root0.values()[i] != expected_root0[i]) {
+      return fail("delta_codec root0 patch distribution changed");
+    }
+    if (root1.values()[i] != expected_root1[i]) {
+      return fail("delta_codec root1 patch distribution changed");
+    }
   }
 
   return 0;
@@ -513,6 +550,9 @@ int main() {
   if (int status = check_grid_diamond_state_flags_and_serialization()) {
     return status;
   }
+  if (int status = check_delta_codec_root_distribution()) {
+    return status;
+  }
   if (int status = check_diamond_vertices_ray_intersection()) {
     return status;
   }
@@ -538,7 +578,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, delta_codec, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
