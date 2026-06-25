@@ -1,3 +1,4 @@
+#include <vic/cbdam/base/byte_array_accessor.hpp>
 #include <vic/cbdam/base/coordinate_transform.hpp>
 #include <vic/cbdam/base/diamond_vertices.hpp>
 #include <vic/cbdam/base/grid_diamond.hpp>
@@ -410,6 +411,48 @@ int check_raw_image_sampling_and_roundtrip() {
   return 0;
 }
 
+int check_byte_array_accessor_layout() {
+  std::vector<uint8_t> buffer(sizeof(uint32_t) + 5 + 3, 0);
+
+  cbdam::byte_array_accessor::set_first_patch_size(&buffer[0], 5);
+  for (int i = 0; i < 5; ++i) {
+    buffer[sizeof(uint32_t) + i] = static_cast<uint8_t>(10 + i);
+  }
+  for (int i = 0; i < 3; ++i) {
+    buffer[sizeof(uint32_t) + 5 + i] = static_cast<uint8_t>(20 + i);
+  }
+
+  if (!cbdam::byte_array_accessor::sanity_check(
+          &buffer[0], static_cast<uint32_t>(buffer.size()))) {
+    return fail("byte_array_accessor rejected a valid patch buffer");
+  }
+  if (cbdam::byte_array_accessor::first_patch_size(&buffer[0]) != 5 ||
+      cbdam::byte_array_accessor::second_patch_size(
+          &buffer[0], static_cast<uint32_t>(buffer.size())) != 3) {
+    return fail("byte_array_accessor patch size layout changed");
+  }
+
+  uint8_t* first = cbdam::byte_array_accessor::first_patch_pointer(&buffer[0]);
+  uint8_t* second =
+      cbdam::byte_array_accessor::second_patch_pointer(&buffer[0]);
+  if (first != &buffer[sizeof(uint32_t)] ||
+      second != &buffer[sizeof(uint32_t) + 5]) {
+    return fail("byte_array_accessor patch pointer layout changed");
+  }
+  if (first[0] != 10 || first[4] != 14 ||
+      second[0] != 20 || second[2] != 22) {
+    return fail("byte_array_accessor patch payload access changed");
+  }
+
+  cbdam::byte_array_accessor::set_first_patch_size(&buffer[0], 99);
+  if (cbdam::byte_array_accessor::sanity_check(
+          &buffer[0], static_cast<uint32_t>(buffer.size()))) {
+    return fail("byte_array_accessor accepted an oversized first patch");
+  }
+
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -437,8 +480,11 @@ int main() {
   if (int status = check_raw_image_sampling_and_roundtrip()) {
     return status;
   }
+  if (int status = check_byte_array_accessor_layout()) {
+    return status;
+  }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, and raw_image"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
