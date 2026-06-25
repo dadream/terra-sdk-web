@@ -7,6 +7,7 @@
 #include <vic/cbdam/base/null_compressor.hpp>
 #include <vic/cbdam/base/priority_diamond.hpp>
 #include <vic/cbdam/base/raw_image.hpp>
+#include <vic/cbdam/base/reference_counted_cache.hpp>
 #include <vic/cbdam/base/repository_parameters.hpp>
 #include <vic/cbdam/base/triangulate.hpp>
 
@@ -182,6 +183,68 @@ int check_simple_polygon_triangulation() {
   triangulator_t::process(too_small, indices);
   if (!indices.empty()) {
     return fail("triangulator accepted a polygon with fewer than 3 vertices");
+  }
+
+  return 0;
+}
+
+int check_reference_counted_cache_lifecycle() {
+  typedef cbdam::reference_counted_object<int> data_t;
+  typedef cbdam::reference_counted_cache_base<int, data_t> cache_t;
+  typedef cbdam::reference_counted_pointer<data_t> pointer_t;
+
+  cache_t cache;
+  cache.set_capacity(1);
+  if (cache.capacity() != 1 || cache.size() != 0) {
+    return fail("reference_counted_cache initial state changed");
+  }
+
+  data_t* first = new data_t(&cache, new int(7), 11);
+  cache.insert(1, first);
+  if (cache.size() != 1 || cache[1] != first ||
+      !cache[1]->object() || *cache[1]->object() != 7 ||
+      cache[1]->global_time_stamp() != 11) {
+    return fail("reference_counted_cache insert/access changed");
+  }
+
+  {
+    pointer_t held(cache[1]);
+    if (!held || held.raw_pointer() != first ||
+        held.use_count() != 1 || !held.is_unique()) {
+      return fail("reference_counted_pointer first reference changed");
+    }
+    {
+      pointer_t copy(held);
+      if (held.use_count() != 2 || copy.use_count() != 2 ||
+          copy.raw_pointer() != held.raw_pointer()) {
+        return fail("reference_counted_pointer copy semantics changed");
+      }
+    }
+    if (held.use_count() != 1 || !held.is_unique()) {
+      return fail("reference_counted_pointer copy release changed");
+    }
+
+    data_t* replacement = new data_t(&cache, new int(8), 12);
+    cache.insert(1, replacement);
+    if (cache.size() != 1 || cache[1] != replacement ||
+        *cache[1]->object() != 8 || cache[1]->global_time_stamp() != 12) {
+      return fail("reference_counted_cache replacement changed");
+    }
+    if (held.raw_pointer() != first || !held->object() ||
+        *held->object() != 7 || held.use_count() != 1) {
+      return fail("reference_counted_cache delayed release changed");
+    }
+
+    cache.minimize_footprint();
+    if (cache.size() != 0 || !held->object() ||
+        *held->object() != 7 || held.use_count() != 1) {
+      return fail("reference_counted_cache footprint minimization changed");
+    }
+  }
+
+  cache.minimize_footprint();
+  if (cache.size() != 0) {
+    return fail("reference_counted_cache final cleanup changed");
   }
 
   return 0;
@@ -685,6 +748,9 @@ int main() {
   if (int status = check_simple_polygon_triangulation()) {
     return status;
   }
+  if (int status = check_reference_counted_cache_lifecycle()) {
+    return status;
+  }
   if (int status = check_grid_diamond_state_flags_and_serialization()) {
     return status;
   }
@@ -719,7 +785,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
