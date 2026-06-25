@@ -2,9 +2,12 @@
 #include <vic/cbdam/base/coordinate_transform.hpp>
 #include <vic/cbdam/base/diamond_vertices.hpp>
 #include <vic/cbdam/base/grid_diamond.hpp>
+#include <vic/cbdam/base/grid_diamond_state.hpp>
 #include <vic/cbdam/base/priority_diamond.hpp>
 #include <vic/cbdam/base/raw_image.hpp>
 #include <vic/cbdam/base/repository_parameters.hpp>
+
+#include <sl/buffer_serializer.hpp>
 
 #include <cmath>
 #include <cstdio>
@@ -98,6 +101,54 @@ int check_grid_diamond_topology() {
       cylindrical.corner(0) != cbdam::grid_cylindrical_canonical_point(2) ||
       cylindrical.corner(2) != cbdam::grid_cylindrical_canonical_point(5)) {
     return fail("grid diamond cylindrical root contract changed");
+  }
+
+  return 0;
+}
+
+int check_grid_diamond_state_flags_and_serialization() {
+  cbdam::grid_diamond_state state;
+  if (state.is_leaf() || state.has_fragment(0) || state.has_fragment(1)) {
+    return fail("grid_diamond_state default flags changed");
+  }
+
+  state.set_is_leaf(true);
+  state.set_has_fragment(0, true);
+  state.set_has_fragment(1, false);
+  if (!state.is_leaf() || !state.has_fragment(0) || state.has_fragment(1)) {
+    return fail("grid_diamond_state flag setters changed");
+  }
+
+  state.set_is_leaf(false);
+  state.set_has_fragment(1, true);
+  if (state.is_leaf() || !state.has_fragment(0) || !state.has_fragment(1)) {
+    return fail("grid_diamond_state flag update contract changed");
+  }
+
+  if (!(cbdam::grid_diamond_state(false, false, false) <
+        cbdam::grid_diamond_state(true, false, false)) ||
+      !(cbdam::grid_diamond_state(true, false, false) <
+        cbdam::grid_diamond_state(false, true, false)) ||
+      !(cbdam::grid_diamond_state(false, true, false) <
+        cbdam::grid_diamond_state(false, false, true))) {
+    return fail("grid_diamond_state flag ordering changed");
+  }
+
+  sl::output_buffer_serializer out;
+  state.store_to(out);
+  if (out.buffer_size() != 1) {
+    return fail("grid_diamond_state serialized size changed");
+  }
+
+  sl::input_buffer_serializer in;
+  in.buffer() = out.buffer();
+  cbdam::grid_diamond_state restored;
+  restored.retrieve_from(in);
+  if (restored.is_leaf() != state.is_leaf() ||
+      restored.has_fragment(0) != state.has_fragment(0) ||
+      restored.has_fragment(1) != state.has_fragment(1) ||
+      !in.off()) {
+    return fail("grid_diamond_state serialization roundtrip changed");
   }
 
   return 0;
@@ -459,6 +510,9 @@ int main() {
   if (int status = check_grid_diamond_topology()) {
     return status;
   }
+  if (int status = check_grid_diamond_state_flags_and_serialization()) {
+    return status;
+  }
   if (int status = check_diamond_vertices_ray_intersection()) {
     return status;
   }
@@ -484,7 +538,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
