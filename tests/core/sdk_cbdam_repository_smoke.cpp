@@ -8,6 +8,7 @@
 #include <vic/cbdam/base/priority_diamond.hpp>
 #include <vic/cbdam/base/raw_image.hpp>
 #include <vic/cbdam/base/repository_parameters.hpp>
+#include <vic/cbdam/base/triangulate.hpp>
 
 #include <sl/buffer_serializer.hpp>
 
@@ -44,6 +45,12 @@ bool same_grid_point(const cbdam::grid_point_t& actual,
                      cbdam::grid_value_t y,
                      cbdam::grid_value_t z) {
   return actual[0] == x && actual[1] == y && actual[2] == z;
+}
+
+template <class Point>
+double triangle_area(const Point& a, const Point& b, const Point& c) {
+  return 0.5 * std::fabs((b[0] - a[0]) * (c[1] - a[1]) -
+                         (b[1] - a[1]) * (c[0] - a[0]));
 }
 
 int check_grid_diamond_topology() {
@@ -104,6 +111,77 @@ int check_grid_diamond_topology() {
       cylindrical.corner(0) != cbdam::grid_cylindrical_canonical_point(2) ||
       cylindrical.corner(2) != cbdam::grid_cylindrical_canonical_point(5)) {
     return fail("grid diamond cylindrical root contract changed");
+  }
+
+  return 0;
+}
+
+int check_simple_polygon_triangulation() {
+  typedef sl::simple_polygon_triangulator<double> triangulator_t;
+  typedef triangulator_t::point2_t point2_t;
+
+  std::vector<point2_t> square;
+  square.push_back(point2_t(0.0, 0.0));
+  square.push_back(point2_t(1.0, 0.0));
+  square.push_back(point2_t(1.0, 1.0));
+  square.push_back(point2_t(0.0, 1.0));
+
+  if (!near(triangulator_t::area(square), 1.0)) {
+    return fail("triangulator polygon area changed");
+  }
+
+  std::vector<uint32_t> indices;
+  triangulator_t::process(square, indices);
+  if (indices.size() != 6) {
+    return fail("triangulator convex quad triangle count changed");
+  }
+
+  bool used[4] = {false, false, false, false};
+  double area_sum = 0.0;
+  for (std::size_t i = 0; i < indices.size(); i += 3) {
+    if (indices[i] >= square.size() ||
+        indices[i + 1] >= square.size() ||
+        indices[i + 2] >= square.size()) {
+      return fail("triangulator emitted an out-of-range vertex index");
+    }
+    if (indices[i] == indices[i + 1] ||
+        indices[i] == indices[i + 2] ||
+        indices[i + 1] == indices[i + 2]) {
+      return fail("triangulator emitted a degenerate triangle");
+    }
+    used[indices[i]] = true;
+    used[indices[i + 1]] = true;
+    used[indices[i + 2]] = true;
+    area_sum += triangle_area(square[indices[i]],
+                              square[indices[i + 1]],
+                              square[indices[i + 2]]);
+  }
+  if (!used[0] || !used[1] || !used[2] || !used[3] ||
+      !near(area_sum, 1.0)) {
+    return fail("triangulator convex quad coverage changed");
+  }
+
+  std::vector<point2_t> reversed;
+  reversed.push_back(square[3]);
+  reversed.push_back(square[2]);
+  reversed.push_back(square[1]);
+  reversed.push_back(square[0]);
+  if (!near(triangulator_t::area(reversed), -1.0)) {
+    return fail("triangulator clockwise polygon area changed");
+  }
+
+  indices.clear();
+  triangulator_t::process(reversed, indices);
+  if (indices.size() != 6) {
+    return fail("triangulator clockwise quad triangle count changed");
+  }
+
+  std::vector<point2_t> too_small;
+  too_small.push_back(point2_t(0.0, 0.0));
+  too_small.push_back(point2_t(1.0, 0.0));
+  triangulator_t::process(too_small, indices);
+  if (!indices.empty()) {
+    return fail("triangulator accepted a polygon with fewer than 3 vertices");
   }
 
   return 0;
@@ -604,6 +682,9 @@ int main() {
   if (int status = check_grid_diamond_topology()) {
     return status;
   }
+  if (int status = check_simple_polygon_triangulation()) {
+    return status;
+  }
   if (int status = check_grid_diamond_state_flags_and_serialization()) {
     return status;
   }
@@ -638,7 +719,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
