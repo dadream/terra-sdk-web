@@ -1,6 +1,8 @@
 #include <vic/cbdam/base/byte_array_accessor.hpp>
+#include <vic/cbdam/base/color_rgb.hpp>
 #include <vic/cbdam/base/coordinate_transform.hpp>
 #include <vic/cbdam/base/delta_codec.hpp>
+#include <vic/cbdam/base/diamond_operator.hpp>
 #include <vic/cbdam/base/diamond_vertices.hpp>
 #include <vic/cbdam/base/grid_diamond.hpp>
 #include <vic/cbdam/base/grid_diamond_state.hpp>
@@ -245,6 +247,60 @@ int check_reference_counted_cache_lifecycle() {
   cache.minimize_footprint();
   if (cache.size() != 0) {
     return fail("reference_counted_cache final cleanup changed");
+  }
+
+  return 0;
+}
+
+int check_diamond_operator_and_color_arithmetic() {
+  if (cbdam::average(1, 2, 3, 4) != 3 ||
+      cbdam::average(-1, -2, -3, -4) != -3 ||
+      cbdam::half_average(4, 4, 4, 4) != 2 ||
+      cbdam::median(1, 100, 3, 4) != 4 ||
+      cbdam::half_median(1, 100, 3, 4) != 2 ||
+      cbdam::half_cisl_inf(-6, -2, 8, 4) != 0) {
+    return fail("diamond_operator scalar rounding helpers changed");
+  }
+
+  if (cbdam::neville4(0, 1, 2, 0,
+                      3, 4, 5, 6,
+                      7, 8, 9, 10,
+                      0, 11, 12, 0) != 7 ||
+      cbdam::half_neville4(0, 1, 2, 0,
+                           3, 4, 5, 6,
+                           7, 8, 9, 10,
+                           0, 11, 12, 0) != 3) {
+    return fail("diamond_operator neville4 helpers changed");
+  }
+
+  cbdam::color_rgb base(250, 10, 100);
+  cbdam::delta_color3_t delta(10, -20, 200);
+  cbdam::color_rgb clamped = base + delta;
+  if (clamped[0] != 255 || clamped[1] != 0 || clamped[2] != 255) {
+    return fail("color_rgb delta clamp addition changed");
+  }
+
+  cbdam::color_rgb sum = cbdam::color_rgb(200, 30, 100) +
+                         cbdam::color_rgb(100, 40, 200);
+  if (sum[0] != 255 || sum[1] != 70 || sum[2] != 255) {
+    return fail("color_rgb color clamp addition changed");
+  }
+
+  cbdam::delta_color3_t difference =
+      cbdam::color_rgb(20, 40, 60) - cbdam::color_rgb(10, 50, 80);
+  if (difference[0] != 10 || difference[1] != -10 || difference[2] != -20) {
+    return fail("color_rgb color difference changed");
+  }
+
+  cbdam::color_rgb scaled = cbdam::color_rgb(20, 100, 200) * 1.5f;
+  if (scaled[0] != 30 || scaled[1] != 150 || scaled[2] != 255) {
+    return fail("color_rgb scalar clamp multiplication changed");
+  }
+
+  cbdam::color_rgba_t rgba = static_cast<cbdam::color_rgba_t>(
+      cbdam::color_rgb(1, 2, 3));
+  if (rgba[0] != 1 || rgba[1] != 2 || rgba[2] != 3 || rgba[3] != 255) {
+    return fail("color_rgb RGBA conversion changed");
   }
 
   return 0;
@@ -751,6 +807,9 @@ int main() {
   if (int status = check_reference_counted_cache_lifecycle()) {
     return status;
   }
+  if (int status = check_diamond_operator_and_color_arithmetic()) {
+    return status;
+  }
   if (int status = check_grid_diamond_state_flags_and_serialization()) {
     return status;
   }
@@ -785,7 +844,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
