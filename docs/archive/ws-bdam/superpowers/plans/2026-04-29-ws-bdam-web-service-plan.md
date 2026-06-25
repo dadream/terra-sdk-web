@@ -1060,7 +1060,7 @@ def _reconstruct_corners(dataset_type: str, center: tuple[int, int, int]) -> lis
     """
     Reconstruct the 4 corners of a diamond from its center ID.
     This is the inverse operation of diamond.id().
-    
+
     For a diamond, corners[0] and corners[2] are the diagonal endpoints,
     corners[1] and corners[3] are the other two corners.
     id() = midpoint(corners[0], corners[2]).
@@ -1390,10 +1390,10 @@ INCLUDES = -I$(SL_INC) -I$(RATMAN_INC)
 LIBS = -L$(SL_LIB) -L$(RATMAN_LIB) -lvic_cbdam_base -lvic_vfs -lsl -ldb -lcurl
 
 decode_tile: decode_tile.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $< $(LIBS)
+  $(CXX) $(CXXFLAGS) $(INCLUDES) -o $@ $< $(LIBS)
 
 clean:
-	rm -f decode_tile
+  rm -f decode_tile
 ```
 
 - [ ] **Step 3: Commit**

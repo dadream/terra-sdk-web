@@ -116,7 +116,7 @@ C = H + P(V)          // 逆 Predict（High pass）
 
 **算子公式**（纯整数，含舍入）：
 - `average(v00,v01,v10,v11)` = `(sum+2)/4` or `(sum-2)/4`
-- `half_average(v00,v01,v10,v11)` = `(sum+4)/8` or `(sum-4)/8` 
+- `half_average(v00,v01,v10,v11)` = `(sum+4)/8` or `(sum-4)/8`
 - `neville4(...)` = `(10*(v11+v12+v21+v22) - (8个边界点) + 16)/32` or `(x-16)/32`
 
 ### 7. 纹理 TMS 服务
