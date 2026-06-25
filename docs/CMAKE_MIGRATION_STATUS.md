@@ -25,7 +25,7 @@ Implemented:
 - Verification-only viewer window sizing in `ratman/apps/cbdam/viewer/`, including a GL framebuffer size guard before scripted actions.
 - qmakeconfig-to-CMake responsibility map: `docs/QMAKECONFIG_CMAKE_MAPPING.md`.
 - Ratman base SDK-readiness audit: `docs/RATMAN_BASE_SDK_READINESS.md`.
-- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
+- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
 
 ## Validation Evidence
 
@@ -42,7 +42,7 @@ Latest full gate log from the current checkpoint:
 terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
 ```
 
-This log was refreshed after `terra_sdk_geo_victms_smoke` was extended to cover TMS TileMap resource parsing and `terra_sdk_cbdam_repository_smoke` was extended to cover CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout.
+This log was refreshed after `terra_sdk_geo_victms_smoke` was extended to cover TMS TileMap resource parsing and `terra_sdk_cbdam_repository_smoke` was extended to cover CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout.
 
 This log was produced by redirecting the full gate output as described in `docs/CMAKE_MIGRATION_VERIFICATION.md`. The reusable review command in that document still uses `cmake_migration_gate_full.log`; either name is acceptable when the log contains the required pass markers.
 
@@ -53,7 +53,7 @@ Artifact manifest validation passed: 22 artifact row(s).
 SDK smoke passed: vic_base_math and vic_base_xml
 SDK smoke passed: vic_core_geo_base tilemap_config
 SDK smoke passed: vic_core_geo_base VICTMS conventions
-SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor
+SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor
 100% tests passed, 0 tests failed out of 4
 CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
@@ -82,7 +82,7 @@ The gate currently covers:
 - qmakeconfig is not removed yet.
 - Qt/OpenGL dependencies still exist in some non-final core targets where the current code requires them.
 - Service and Apache module CMake migration is not complete; only the first build-only `mod_victms.so` shadow target exists, without deployment parity.
-- SDK-level algorithm tests beyond base math/XML, Geo tilemap metadata, VICTMS/TMS resource parsing, CBDAM grid diamond topology/state, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers, `color_rgb` arithmetic, `delta_codec` root distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` ordering, coordinate transforms, repository metadata, `raw_image` storage/sampling, and `byte_array_accessor` layout are still future work after the build-system baseline is stable.
+- SDK-level algorithm tests beyond base math/XML, Geo tilemap metadata, VICTMS/TMS resource parsing, CBDAM grid diamond topology/state, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `delta_codec` root distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` ordering, coordinate transforms, repository metadata, `raw_image` storage/sampling, and `byte_array_accessor` layout are still future work after the build-system baseline is stable.
 
 ## Next Steps
 

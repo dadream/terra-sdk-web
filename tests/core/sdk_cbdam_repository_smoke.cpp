@@ -306,6 +306,62 @@ int check_diamond_operator_and_color_arithmetic() {
   return 0;
 }
 
+int check_diamond_operator_analysis_synthesis_roundtrip() {
+  typedef cbdam::height_operator operator_t;
+  typedef operator_t::array2_t array2_t;
+
+  array2_t p(4, 4);
+  array2_t q(3, 3);
+  for (int y = 0; y < 4; ++y) {
+    for (int x = 0; x < 4; ++x) {
+      p(y, x) = 10 * y + x;
+    }
+  }
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      q(y, x) = 100 + 10 * y + x;
+    }
+  }
+
+  array2_t l(4, 4);
+  array2_t h(3, 3);
+  operator_t::analysis_in(l, h, p, q);
+
+  for (int y = 0; y < 4; ++y) {
+    for (int x = 0; x < 4; ++x) {
+      if ((y == 0 || x == 0 || y == 3 || x == 3) &&
+          l(y, x) != p(y, x)) {
+        return fail("diamond_operator low-pass boundary contract changed");
+      }
+    }
+  }
+  if (h(0, 0) != q(0, 0) - operator_t::quincunx_predict(p, 0, 0) ||
+      l(1, 1) != p(1, 1) + operator_t::quincunx_half_update(h, 1, 1)) {
+    return fail("diamond_operator analysis coefficients changed");
+  }
+
+  array2_t restored_p(4, 4);
+  array2_t restored_q(3, 3);
+  operator_t::synthesis_in(restored_p, restored_q, l, h);
+
+  for (int y = 0; y < 4; ++y) {
+    for (int x = 0; x < 4; ++x) {
+      if (restored_p(y, x) != p(y, x)) {
+        return fail("diamond_operator synthesis low-pass roundtrip changed");
+      }
+    }
+  }
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      if (restored_q(y, x) != q(y, x)) {
+        return fail("diamond_operator synthesis high-pass roundtrip changed");
+      }
+    }
+  }
+
+  return 0;
+}
+
 int check_grid_diamond_state_flags_and_serialization() {
   cbdam::grid_diamond_state state;
   if (state.is_leaf() || state.has_fragment(0) || state.has_fragment(1)) {
@@ -810,6 +866,9 @@ int main() {
   if (int status = check_diamond_operator_and_color_arithmetic()) {
     return status;
   }
+  if (int status = check_diamond_operator_analysis_synthesis_roundtrip()) {
+    return status;
+  }
   if (int status = check_grid_diamond_state_flags_and_serialization()) {
     return status;
   }
@@ -844,7 +903,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
