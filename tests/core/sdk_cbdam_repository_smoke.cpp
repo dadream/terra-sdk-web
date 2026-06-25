@@ -4,6 +4,7 @@
 #include <vic/cbdam/base/diamond_vertices.hpp>
 #include <vic/cbdam/base/grid_diamond.hpp>
 #include <vic/cbdam/base/grid_diamond_state.hpp>
+#include <vic/cbdam/base/null_compressor.hpp>
 #include <vic/cbdam/base/priority_diamond.hpp>
 #include <vic/cbdam/base/raw_image.hpp>
 #include <vic/cbdam/base/repository_parameters.hpp>
@@ -12,6 +13,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -185,6 +187,61 @@ int check_delta_codec_root_distribution() {
     }
     if (root1.values()[i] != expected_root1[i]) {
       return fail("delta_codec root1 patch distribution changed");
+    }
+  }
+
+  return 0;
+}
+
+int check_null_compressor_patch_roundtrip() {
+  typedef cbdam::null_compressor<int32_t> compressor_t;
+
+  compressor_t compressor;
+  compressor_t::array2_t input(2, 3);
+  for (int y = 0; y < 2; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      input(y, x) = 100 * y + x;
+    }
+  }
+
+  compressor_t::data_buffer_t compressed;
+  compressor.compress_to(compressed, input);
+  if (compressed.size() != 2 * sizeof(uint32_t) + 6 * sizeof(int32_t)) {
+    return fail("null_compressor serialized size changed");
+  }
+
+  const uint8_t* cursor = &compressed[0];
+  uint32_t height = 0;
+  uint32_t width = 0;
+  std::memcpy(&height, cursor, sizeof(uint32_t));
+  cursor += sizeof(uint32_t);
+  std::memcpy(&width, cursor, sizeof(uint32_t));
+  cursor += sizeof(uint32_t);
+  if (height != 2 || width != 3) {
+    return fail("null_compressor serialized dimensions changed");
+  }
+
+  const int32_t expected_values[] = {0, 1, 2, 100, 101, 102};
+  for (std::size_t i = 0; i < 6; ++i) {
+    int32_t value = 0;
+    std::memcpy(&value, cursor, sizeof(int32_t));
+    cursor += sizeof(int32_t);
+    if (value != expected_values[i]) {
+      return fail("null_compressor serialized row-major layout changed");
+    }
+  }
+
+  compressor_t::array2_t output;
+  compressor.decompress_to(
+      output, &compressed[0], static_cast<uint32_t>(compressed.size()));
+  if (output.extent()[0] != 2 || output.extent()[1] != 3) {
+    return fail("null_compressor decompressed dimensions changed");
+  }
+  for (int y = 0; y < 2; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      if (output(y, x) != input(y, x)) {
+        return fail("null_compressor decompressed values changed");
+      }
     }
   }
 
@@ -553,6 +610,9 @@ int main() {
   if (int status = check_delta_codec_root_distribution()) {
     return status;
   }
+  if (int status = check_null_compressor_patch_roundtrip()) {
+    return status;
+  }
   if (int status = check_diamond_vertices_ray_intersection()) {
     return status;
   }
@@ -578,7 +638,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, delta_codec, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }

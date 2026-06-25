@@ -54,7 +54,7 @@ bash build/verify_cmake_migration.sh
 
 What these commands do:
 
-- `build/build_cmake.sh` builds `spacelib/sl` first, then configures and builds the additive Ratman/CBDAM CMake targets inside `qt-dev-env`. It also runs the CMake-only SDK smoke targets for `vic_base_math`, `vic_base_xml`, `vic_core_geo_base` tilemap metadata parsing, VICTMS tile naming, TMS TileMap resource parsing, and `vic_core_cbdam_base` grid diamond, `grid_diamond_state`, `delta_codec`, `diamond_vertices`, `priority_diamond`, coordinate transform, repository metadata, `raw_image` storage/sampling, and `byte_array_accessor` layout checks, confirms the expected CTest registrations exist by exact name, then runs the same smoke tests through CTest.
+- `build/build_cmake.sh` builds `spacelib/sl` first, then configures and builds the additive Ratman/CBDAM CMake targets inside `qt-dev-env`. It also runs the CMake-only SDK smoke targets for `vic_base_math`, `vic_base_xml`, `vic_core_geo_base` tilemap metadata parsing, VICTMS tile naming, TMS TileMap resource parsing, and `vic_core_cbdam_base` grid diamond, `grid_diamond_state`, `delta_codec`, `null_compressor`, `diamond_vertices`, `priority_diamond`, coordinate transform, repository metadata, `raw_image` storage/sampling, and `byte_array_accessor` layout checks, confirms the expected CTest registrations exist by exact name, then runs the same smoke tests through CTest.
 - `build/validate_cmake_artifacts_manifest.sh` checks the machine-readable artifact manifest format.
 - `build/check_cmake_artifacts.sh` compares CMake archives and executables under `workspace_old/build/cmake/` with qmake-installed artifacts under `workspace_old/output/`.
 - `build/verify_cmake_migration.sh` runs the dual-build regression gate.
