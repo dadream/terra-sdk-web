@@ -1,0 +1,98 @@
+# CMake Migration Status
+
+## Current Checkpoint
+
+Status date: 2026-06-26.
+
+The current checkpoint implements the first additive CMake migration slice while keeping the Docker environment and qmake build path intact. It is a validated vertical slice, not the final removal of qmake or qmakeconfig.
+
+Implemented:
+
+- Top-level migration CMake entry at `terra-sdk-web/CMakeLists.txt`.
+- CMake helper modules under `terra-sdk-web/cmake/` for compiler options, dependency discovery, install layout, target helpers, Ratman base targets, Ratman core targets, and app targets.
+- APXS/Apache header discovery and a CMake module helper are present for service/module migration.
+- First Apache module shadow target: `vic_service_mod_victms`, producing `workspace_old/build/cmake/mod_victms.so`.
+- Docker CMake build entry: `build/build_cmake.sh`.
+- Machine-readable artifact manifest: `build/cmake_artifacts.tsv`.
+- Helper-generated CMake artifact registry: `workspace_old/build/cmake/terra_sdk_cmake_artifacts.tsv`.
+- Standalone artifact manifest validator: `build/validate_cmake_artifacts_manifest.sh`.
+- CMake/qmake artifact parity check: `build/check_cmake_artifacts.sh`, including manifest-to-registry drift detection for helper-generated artifacts.
+- Dual-build migration gate: `build/verify_cmake_migration.sh`.
+- Nav3D 1k smoke verification: `build/verify_nav3d_1k_smoke.sh`.
+- Nav3D smoke runtime template: `testdata/nav3d/1k/georatman/config.xml`.
+- CMake-aware viewer verification through `VIEWER_BIN`.
+- Exact-name CTest registration checks in `build/build_cmake.sh` for the four current SDK smoke tests.
+- Verification-only viewer window sizing in `ratman/apps/cbdam/viewer/`, including a GL framebuffer size guard before scripted actions.
+- qmakeconfig-to-CMake responsibility map: `docs/QMAKECONFIG_CMAKE_MAPPING.md`.
+- Ratman base SDK-readiness audit: `docs/RATMAN_BASE_SDK_READINESS.md`.
+- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, and `raw_image` tiled storage/sampling. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
+
+## Validation Evidence
+
+Full gate command:
+
+```bash
+cd terra-sdk-web
+bash build/verify_cmake_migration.sh
+```
+
+Latest full gate log from the current checkpoint:
+
+```text
+terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
+```
+
+This log was refreshed after `terra_sdk_geo_victms_smoke` was extended to cover TMS TileMap resource parsing and `terra_sdk_cbdam_repository_smoke` was extended to cover CBDAM grid diamond topology, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, and `raw_image` tiled storage/sampling.
+
+This log was produced by redirecting the full gate output as described in `docs/CMAKE_MIGRATION_VERIFICATION.md`. The reusable review command in that document still uses `cmake_migration_gate_full.log`; either name is acceptable when the log contains the required pass markers.
+
+Required pass markers from the latest run:
+
+```text
+Artifact manifest validation passed: 22 artifact row(s).
+SDK smoke passed: vic_base_math and vic_base_xml
+SDK smoke passed: vic_core_geo_base tilemap_config
+SDK smoke passed: vic_core_geo_base VICTMS conventions
+SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, and raw_image
+100% tests passed, 0 tests failed out of 4
+CMake artifact registry matches manifest entries.
+OK cmake-only mod_victms.so
+CMake/qmake artifact parity check passed.
+Smoke check passed: nav3d loaded terrain/texture.
+CMake migration verification gate passed.
+```
+
+The latest run also produced passing qmake and CMake viewer interaction summaries with `1280x720` captures under `viewer_verify_output/1k/` and `viewer_verify_output/1k_cmake/`. Both summaries reported zero failed checks, and the qmake/CMake viewer and nav3d exit files contained `0`.
+
+The latest full gate log contains all SDK smoke pass markers and the CTest summary for `terra_sdk_base_math_xml_smoke`, `terra_sdk_geo_tilemap_smoke`, `terra_sdk_geo_victms_smoke`, and `terra_sdk_cbdam_repository_smoke`, proving these SDK smoke tests are part of the migration gate and discoverable through the standard CTest entry.
+
+The gate currently covers:
+
+- CMake build.
+- qmake build.
+- Manifest validation and CMake/qmake library and executable artifact parity from `build/cmake_artifacts.tsv`.
+- qmake and CMake `vic_cbdam_viewer` smoke checks.
+- qmake and CMake `vic_ratman_nav3d` startup/data-load smoke checks.
+- qmake and CMake viewer interaction baseline checks.
+
+## Known Boundaries
+
+- qmake remains the authoritative legacy build path.
+- CMake targets are additive and mirror the current layout; source directory moves are intentionally deferred.
+- qmakeconfig is not removed yet.
+- Qt/OpenGL dependencies still exist in some non-final core targets where the current code requires them.
+- Service and Apache module CMake migration is not complete; only the first build-only `mod_victms.so` shadow target exists, without deployment parity.
+- SDK-level algorithm tests beyond base math/XML, Geo tilemap metadata, VICTMS/TMS resource parsing, CBDAM grid diamond topology, `diamond_vertices` ray intersection, `priority_diamond` ordering, coordinate transforms, repository metadata, and `raw_image` storage/sampling are still future work after the build-system baseline is stable.
+
+## Next Steps
+
+1. Review and commit the current `terra-sdk-web` and `ratman` changes separately.
+2. Continue reducing qmakeconfig responsibilities only through CMake modules and validated target parity.
+3. Continue adding focused SDK-level tests for platform-independent CBDAM/Geo behavior before removing Qt from core libraries.
+4. Migrate service modules only after core, builder, viewer, and nav3d parity remains stable.
+
+## Related Documents
+
+- `docs/CMAKE_MIGRATION_PLAN.md`
+- `docs/CMAKE_MIGRATION_VERIFICATION.md`
+- `docs/viewer_baseline/USAGE.md`

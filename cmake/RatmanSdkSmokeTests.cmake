@@ -1,0 +1,111 @@
+option(TERRA_SDK_ENABLE_SDK_SMOKE_TESTS
+    "Build and run additive SDK-level smoke tests for platform-neutral base modules." ON)
+
+if(TERRA_SDK_ENABLE_SDK_SMOKE_TESTS)
+    set(_terra_sdk_sdk_smoke_targets)
+
+    if(NOT TARGET vic_base_math)
+        message(WARNING "vic_base_math dependency not available; skipping SDK smoke tests")
+    elseif(NOT TARGET vic_base_xml)
+        message(WARNING "vic_base_xml dependency not available; skipping SDK smoke tests")
+    else()
+        set(_terra_sdk_base_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/base")
+        add_executable(terra_sdk_base_math_xml_smoke
+            "${_terra_sdk_base_smoke_dir}/sdk_base_math_xml_smoke.cpp")
+        target_link_libraries(terra_sdk_base_math_xml_smoke
+            PRIVATE vic_base_math vic_base_xml terra_sdk_project_options)
+        target_include_directories(terra_sdk_base_math_xml_smoke
+            PRIVATE "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_base_math_xml_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_base_math_xml_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_base_math_xml_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_base_math_xml_smoke")
+    endif()
+
+    if(NOT TARGET vic_core_geo_base)
+        message(WARNING "vic_core_geo_base dependency not available; skipping Geo SDK smoke tests")
+    else()
+        set(_terra_sdk_core_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/core")
+        add_executable(terra_sdk_geo_tilemap_smoke
+            "${_terra_sdk_core_smoke_dir}/sdk_geo_tilemap_smoke.cpp")
+        target_link_libraries(terra_sdk_geo_tilemap_smoke
+            PRIVATE vic_core_geo_base terra_sdk_project_options)
+        target_include_directories(terra_sdk_geo_tilemap_smoke
+            PRIVATE
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/ratman/src"
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_geo_tilemap_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_geo_tilemap_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_geo_tilemap_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_geo_tilemap_smoke")
+
+        add_executable(terra_sdk_geo_victms_smoke
+            "${_terra_sdk_core_smoke_dir}/sdk_geo_victms_smoke.cpp")
+        target_link_libraries(terra_sdk_geo_victms_smoke
+            PRIVATE vic_core_geo_base terra_sdk_project_options)
+        target_include_directories(terra_sdk_geo_victms_smoke
+            PRIVATE
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/ratman/src"
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_geo_victms_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_geo_victms_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_geo_victms_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_geo_victms_smoke")
+    endif()
+
+    if(NOT TARGET vic_core_cbdam_base)
+        message(WARNING "vic_core_cbdam_base dependency not available; skipping CBDAM SDK smoke tests")
+    else()
+        set(_terra_sdk_core_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/core")
+        add_executable(terra_sdk_cbdam_repository_smoke
+            "${_terra_sdk_core_smoke_dir}/sdk_cbdam_repository_smoke.cpp")
+        target_link_libraries(terra_sdk_cbdam_repository_smoke
+            PRIVATE vic_core_cbdam_base terra_sdk_project_options)
+        target_include_directories(terra_sdk_cbdam_repository_smoke
+            PRIVATE
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/ratman/src"
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_cbdam_repository_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_cbdam_repository_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_cbdam_repository_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_cbdam_repository_smoke")
+    endif()
+
+    if(_terra_sdk_sdk_smoke_targets)
+        set(_terra_sdk_sdk_smoke_commands)
+        foreach(_terra_sdk_sdk_smoke_target IN LISTS _terra_sdk_sdk_smoke_targets)
+            list(APPEND _terra_sdk_sdk_smoke_commands
+                COMMAND "$<TARGET_FILE:${_terra_sdk_sdk_smoke_target}>")
+        endforeach()
+
+        add_custom_target(terra_sdk_sdk_smoke_tests
+            ${_terra_sdk_sdk_smoke_commands}
+            DEPENDS ${_terra_sdk_sdk_smoke_targets}
+            WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+            VERBATIM)
+    endif()
+endif()

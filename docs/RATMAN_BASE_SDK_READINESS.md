@@ -1,0 +1,79 @@
+# Ratman Base SDK Readiness Audit
+
+## Purpose
+
+This audit classifies the current `ratman/base` modules by build-system coverage, external dependencies, and SDK-readiness. It supports the migration rule: first preserve qmake behavior and add equivalent CMake coverage, then remove Qt/OpenGL from non-UI core code behind focused tests.
+
+## Evidence
+
+Current CMake base targets are defined in `terra-sdk-web/cmake/RatmanBaseTargets.cmake` and validated through `build/cmake_artifacts.tsv`. The source dependency scan covered these directories under `ratman/base/src/vic`:
+
+- `math`, `xml`, `img`, `curlstream`, `fetcher`, `qxml`, `mpi`, `gl`, `persistent`.
+
+Scan summary:
+
+| Module | CMake target | Direct notable dependencies | SDK-readiness | Next action |
+| --- | --- | --- | --- | --- |
+| `math` | `vic_base_math` | SL, C/C++ only | High | Add focused numeric/minimizer tests before API cleanup. |
+| `xml` | `vic_base_xml` | bundled TinyXML/STL | High | Add XML parse/save tests and keep as platform-neutral XML utility. |
+| `img` | `vic_base_img` | SL; no direct OpenGL include in active target | Medium | Treat as image/data utility, but review naming and rendering assumptions before public SDK exposure. |
+| `curlstream` | `vic_base_curlstream` | CURL, ZLIB | Medium | Keep as IO adapter, not core algorithm; add URL/stream tests if retained. |
+| `fetcher` | `vic_base_fetcher` | Qt Core `QThread`/`QMutex`, CURL | Low for core SDK | Preserve CMake parity now; later replace Qt threading or keep behind IO adapter boundary. |
+| `qxml` | `vic_base_qxml` | Qt Core, Qt XML | Low for core SDK | Preserve parity now; later replace with platform-neutral XML/config API or keep as Qt adapter. |
+| `mpi` | `vic_base_mpi` | MPI | Adapter-only | Keep outside core SDK; required for distributed/builder workflows only. |
+| `persistent` | `vic_base_persistent` | Berkeley DB | Adapter-only | Keep outside core SDK; validate persistence separately from algorithms. |
+| `gl` | `vic_base_gl` | OpenGL/GLU | Rendering-only | Keep with UI/rendering layer; do not include in platform-neutral SDK core. |
+
+Current smoke coverage: `terra_sdk_base_math_xml_smoke` links against `vic_base_math` and `vic_base_xml`, exercises the Scatter Search C API allocation/callback path, validates `scalar_functor` basics, and parses an inline XML document. The adjacent core-level `terra_sdk_geo_tilemap_smoke` links against `vic_core_geo_base` and validates platform-neutral TMS tilemap metadata parsing, while `terra_sdk_geo_victms_smoke` validates VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing. `terra_sdk_cbdam_repository_smoke` links against `vic_core_cbdam_base` and validates grid diamond topology, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, planar/spherical/cylindrical coordinate transform contracts, CBDAM repository metadata write/read round-tripping for a planar coordinate transform, and `raw_image` tiled storage/sampling. These tests are run by `build/build_cmake.sh` through `terra_sdk_cmake_smoke` and CTest.
+
+## Dependency Boundaries
+
+Recommended boundaries for the open SDK direction:
+
+- Core candidate: `math`, `xml`, selected `img` data structures after tests.
+- IO adapters: `curlstream`, `fetcher`, `qxml`. These may remain available, but core algorithms should not require Qt or network threads.
+- Optional execution/storage adapters: `mpi`, `persistent`. These should stay optional for builders/services.
+- Rendering/UI support: `gl` and any Qt/OpenGL-dependent viewer code. These remain outside the platform-neutral SDK core.
+
+## Migration Order
+
+1. Keep all current qmake projects and CMake shadow targets building.
+2. Extend tests for high-readiness modules: `math` and `xml` now have a CMake smoke test; next add focused behavior tests, then selected `img` behavior.
+3. Add adapter tests for `curlstream`, `qxml`, and `fetcher` before changing their threading/XML implementation.
+4. Keep `mpi`, `persistent`, and `gl` as explicit non-core dependencies in CMake target names and docs.
+5. Only after tests exist, split or replace Qt/OpenGL dependencies from non-UI targets in small commits with viewer/nav3d regression gates.
+
+## Validation
+
+For base-layer build parity changes:
+
+```bash
+cd terra-sdk-web
+bash build/build_cmake.sh
+bash build/build.sh
+bash build/check_cmake_artifacts.sh
+```
+
+For changes touching Qt/OpenGL-adjacent base modules, also run:
+
+```bash
+cd terra-sdk-web
+VIEWER_TIMEOUT_SECONDS=25 bash build/verify_viewer_1k_smoke.sh
+NAV3D_TIMEOUT_SECONDS=45 bash build/verify_nav3d_1k_smoke.sh
+```
+
+For final review evidence during this migration slice, run:
+
+```bash
+cd terra-sdk-web
+bash build/verify_cmake_migration.sh
+```
+
+## Completion Criteria For Base Layer
+
+The base layer is ready for the next SDK refactoring stage when:
+
+- every active base module has qmake and CMake build coverage or is explicitly retired;
+- high-readiness modules have focused tests independent of viewer rendering;
+- Qt/OpenGL dependencies are either removed from core candidates or documented as adapter/rendering modules;
+- artifact parity and viewer/nav3d gates still pass after each split.

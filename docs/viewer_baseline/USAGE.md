@@ -51,6 +51,13 @@ viewer_verify_output/1k/
 
 This output directory is ignored by git.
 
+Useful runtime files include:
+
+- `viewer.log`: raw viewer log captured from Docker.
+- `viewer.exit`: viewer process exit code from the current run.
+- `summary.json`: machine-readable validation result.
+- `report.html`: visual comparison report with embedded images.
+
 ## Build Or Refresh A Baseline
 
 1. Build the current viewer:
@@ -116,6 +123,9 @@ Useful overrides:
 VIEWER_WINDOW_SIZE=1280x720 bash build/verify_viewer_1k_interaction.sh
 OUTPUT_DIR=/tmp/viewer_verify bash build/verify_viewer_1k_interaction.sh
 BASELINE_DIR=$PWD/testdata/viewer_baseline/1k bash build/verify_viewer_1k_interaction.sh
+VIEWER_BIN=/wksp/workspace_old/build/cmake/vic_cbdam_viewer \
+  OUTPUT_DIR=$PWD/viewer_verify_output/1k_cmake \
+  bash build/verify_viewer_1k_interaction.sh
 ```
 
 The interaction script checks:
@@ -126,6 +136,8 @@ The interaction script checks:
 - screenshots are `1280x720` and non-blank.
 - zoom, tilt, rotate, and reset produce expected visual/state changes.
 - `report.html` is generated.
+
+`VIEWER_BIN` is the path as seen inside Docker. Use the default qmake binary for the approved baseline, and use the CMake binary plus a separate `OUTPUT_DIR` when comparing a migration build.
 
 ## Visual Review
 

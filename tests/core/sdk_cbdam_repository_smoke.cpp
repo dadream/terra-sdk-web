@@ -1,0 +1,444 @@
+#include <vic/cbdam/base/coordinate_transform.hpp>
+#include <vic/cbdam/base/diamond_vertices.hpp>
+#include <vic/cbdam/base/grid_diamond.hpp>
+#include <vic/cbdam/base/priority_diamond.hpp>
+#include <vic/cbdam/base/raw_image.hpp>
+#include <vic/cbdam/base/repository_parameters.hpp>
+
+#include <cmath>
+#include <cstdio>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace {
+
+int fail(const std::string& message) {
+  std::cerr << "CBDAM SDK smoke failed: " << message << std::endl;
+  return 1;
+}
+
+bool near(double actual, double expected) {
+  return std::fabs(actual - expected) < 1e-9;
+}
+
+bool near_point(const cbdam::coordinate_transform::point3d_t& actual,
+                double x, double y, double z) {
+  return near(actual[0], x) && near(actual[1], y) && near(actual[2], z);
+}
+
+bool near_vector(const cbdam::coordinate_transform::vector3d_t& actual,
+                 double x, double y, double z) {
+  return near(actual[0], x) && near(actual[1], y) && near(actual[2], z);
+}
+
+bool same_grid_point(const cbdam::grid_point_t& actual,
+                     cbdam::grid_value_t x,
+                     cbdam::grid_value_t y,
+                     cbdam::grid_value_t z) {
+  return actual[0] == x && actual[1] == y && actual[2] == z;
+}
+
+int check_grid_diamond_topology() {
+  const cbdam::grid_value_t lo = cbdam::min_grid_coord();
+  const cbdam::grid_value_t hi = cbdam::max_grid_coord();
+
+  if (!same_grid_point(cbdam::midpoint(cbdam::min_grid_point(),
+                                       cbdam::max_grid_point()),
+                       0, 0, 0)) {
+    return fail("grid midpoint contract changed");
+  }
+
+  cbdam::grid_diamond root = cbdam::grid_diamond::canonical_root(0);
+  if (!root.is_valid() ||
+      root.corner(0) != cbdam::grid_canonical_point(0) ||
+      root.corner(1) != cbdam::grid_canonical_point(1) ||
+      root.corner(2) != cbdam::grid_canonical_point(2) ||
+      root.corner(3) != cbdam::grid_canonical_point(3)) {
+    return fail("grid diamond canonical root changed");
+  }
+  if (!same_grid_point(root.id(), 0, 0, hi) ||
+      root.parent_id(0) != cbdam::grid_canonical_point(1) ||
+      root.parent_id(1) != cbdam::grid_canonical_point(3)) {
+    return fail("grid diamond root id/parent id changed");
+  }
+  if (!root.subdividable() || root.key() != root) {
+    return fail("grid diamond subdividable/key contract changed");
+  }
+
+  const cbdam::grid_point_t child00 = root.child_id(0, 0);
+  const cbdam::grid_point_t child01 = root.child_id(0, 1);
+  const cbdam::grid_point_t child10 = root.child_id(1, 0);
+  const cbdam::grid_point_t child11 = root.child_id(1, 1);
+  if (!same_grid_point(child00, lo, 0, hi) ||
+      !same_grid_point(child01, 0, hi, hi) ||
+      !same_grid_point(child10, hi, 0, hi) ||
+      !same_grid_point(child11, 0, lo, hi)) {
+    return fail("grid diamond child id contract changed");
+  }
+
+  int child_i = -1;
+  int child_j = -1;
+  if (!root.child_ij_from_child_id(child10, child_i, child_j) ||
+      child_i != 1 || child_j != 0) {
+    return fail("grid diamond child id reverse lookup changed");
+  }
+
+  cbdam::grid_diamond child = root.canonical_planar_child_diamond(0, 1);
+  if (child.id() != child01 ||
+      child.fragment_id_deriving_from_parent(root.id()) != 1 ||
+      !child.is_valid_fragment(1)) {
+    return fail("grid diamond planar child contract changed");
+  }
+
+  cbdam::grid_diamond cylindrical =
+      cbdam::grid_diamond::cylindrical_canonical_root(0);
+  if (!cylindrical.is_valid() ||
+      cylindrical.corner(0) != cbdam::grid_cylindrical_canonical_point(2) ||
+      cylindrical.corner(2) != cbdam::grid_cylindrical_canonical_point(5)) {
+    return fail("grid diamond cylindrical root contract changed");
+  }
+
+  return 0;
+}
+
+int check_diamond_vertices_ray_intersection() {
+  cbdam::reference_counted_owner owner;
+  cbdam::diamond_vertices vertices(&owner, 3);
+  vertices.diamond_center() = cbdam::point3d_t(0.0, 0.0, 0.0);
+  vertices.gl_points()[0] = cbdam::diamond_vertices::point3_t(0.0f, 0.0f, 0.0f);
+  vertices.gl_points()[1] = cbdam::diamond_vertices::point3_t(1.0f, 0.0f, 0.0f);
+  vertices.gl_points()[2] = cbdam::diamond_vertices::point3_t(0.0f, 1.0f, 0.0f);
+
+  cbdam::normald_t normal;
+  const std::pair<bool, double> hit = vertices.patch_ray_intersection(
+      cbdam::point3d_t(0.25, 0.25, 1.0),
+      cbdam::point3d_t(0.25, 0.25, -1.0),
+      1,
+      &normal);
+  if (!hit.first || !near(hit.second, 0.5) ||
+      !near(std::fabs(normal[2]), 1.0)) {
+    return fail("diamond_vertices ray hit contract changed");
+  }
+
+  const std::pair<bool, double> miss = vertices.patch_ray_intersection(
+      cbdam::point3d_t(1.25, 1.25, 1.0),
+      cbdam::point3d_t(1.25, 1.25, -1.0),
+      1,
+      0);
+  if (miss.first) {
+    return fail("diamond_vertices ray miss contract changed");
+  }
+
+  return 0;
+}
+
+int check_priority_diamond_ordering() {
+  typedef std::pair<cbdam::priority_diamond, cbdam::grid_point_t> queue_item_t;
+
+  cbdam::refine_less refine_less;
+  cbdam::coarsen_less coarsen_less;
+
+  const cbdam::grid_point_t id0(0, 0, 0);
+  const cbdam::grid_point_t id1(1, 0, 0);
+
+  const queue_item_t hidden_high(
+      cbdam::priority_diamond(10.0f, false, 2), id0);
+  const queue_item_t visible_low(
+      cbdam::priority_diamond(1.0f, true, 2), id0);
+  if (!refine_less(hidden_high, visible_low) ||
+      refine_less(visible_low, hidden_high)) {
+    return fail("priority_diamond visibility ordering changed");
+  }
+
+  const queue_item_t visible_lower(
+      cbdam::priority_diamond(1.0f, true, 2), id0);
+  const queue_item_t visible_higher(
+      cbdam::priority_diamond(2.0f, true, 2), id0);
+  if (!refine_less(visible_lower, visible_higher) ||
+      refine_less(visible_higher, visible_lower)) {
+    return fail("priority_diamond refine priority ordering changed");
+  }
+  if (coarsen_less(visible_lower, visible_higher) !=
+          refine_less(visible_higher, visible_lower) ||
+      coarsen_less(visible_higher, visible_lower) !=
+          refine_less(visible_lower, visible_higher)) {
+    return fail("priority_diamond coarsen reverse ordering changed");
+  }
+
+  const queue_item_t tie0(cbdam::priority_diamond(1.0f, true, 2), id0);
+  const queue_item_t tie1(cbdam::priority_diamond(1.0f, true, 2), id1);
+  if (refine_less(tie0, tie1) != (id0 < id1) ||
+      refine_less(tie1, tie0) != (id1 < id0)) {
+    return fail("priority_diamond grid id tie-break ordering changed");
+  }
+
+  return 0;
+}
+
+int check_planar_coordinate_transform() {
+  cbdam::coordinate_transform::aabox_t box(
+      cbdam::coordinate_transform::point2d_t(10.0, 20.0),
+      cbdam::coordinate_transform::point2d_t(110.0, 220.0));
+  cbdam::planar_coordinate_transform transform(box);
+
+  if (!transform.is_planar() || transform.root_count() != 1) {
+    return fail("planar coordinate transform identity changed");
+  }
+
+  cbdam::coordinate_transform::point3d_t uvh(30.0, 40.0, 5.0);
+  if (!near_point(transform.xyz_from_uvh(uvh), 30.0, 40.0, 5.0) ||
+      !near_point(transform.uvh_from_xyz(uvh), 30.0, 40.0, 5.0)) {
+    return fail("planar coordinate transform uvh/xyz roundtrip changed");
+  }
+  if (!near_point(transform.xyz_on_ground(uvh), 30.0, 40.0, 0.0) ||
+      !near(transform.altitude_from_xyz(uvh), 5.0)) {
+    return fail("planar coordinate transform altitude/ground changed");
+  }
+  if (!near_vector(transform.up_from_uvh(uvh), 0.0, 0.0, 1.0) ||
+      !near_vector(transform.north_from_uvh(uvh), 0.0, 1.0, 0.0) ||
+      !near_vector(transform.east_from_uvh(uvh), 1.0, 0.0, 0.0)) {
+    return fail("planar coordinate transform orientation vectors changed");
+  }
+
+  cbdam::coordinate_transform::point2d_t uv_min =
+      transform.uv_from_grid(cbdam::min_grid_point());
+  cbdam::coordinate_transform::point2d_t uv_max =
+      transform.uv_from_grid(cbdam::max_grid_point());
+  if (!near(uv_min[0], 10.0) || !near(uv_min[1], 20.0) ||
+      !near(uv_max[0], 110.0) || !near(uv_max[1], 220.0)) {
+    return fail("planar coordinate transform grid mapping changed");
+  }
+
+  cbdam::coordinate_transform::point2d_t p0(10.0, 20.0);
+  cbdam::coordinate_transform::point2d_t p1(13.0, 24.0);
+  if (!near(transform.uv_distance_between(p0, p1), 5.0)) {
+    return fail("planar coordinate transform uv distance changed");
+  }
+
+  std::vector<cbdam::coordinate_transform::aabox_t> boxes;
+  transform.uv_box_containing(
+      boxes,
+      cbdam::coordinate_transform::point2d_t(10.0, 20.0),
+      cbdam::coordinate_transform::point2d_t(11.0, 25.0),
+      cbdam::coordinate_transform::point2d_t(30.0, 22.0),
+      cbdam::coordinate_transform::point2d_t(25.0, 40.0));
+  if (boxes.size() != 1 ||
+      !near(boxes[0][0][0], 10.0) || !near(boxes[0][0][1], 20.0) ||
+      !near(boxes[0][1][0], 30.0) || !near(boxes[0][1][1], 40.0)) {
+    return fail("planar coordinate transform uv box containing changed");
+  }
+
+  cbdam::coordinate_transform* clone = transform.clone();
+  const bool clone_ok =
+      clone && clone->is_planar() && clone->root_count() == 1 &&
+      near(clone->bounding_rectangle()[0][0], 10.0) &&
+      near(clone->bounding_rectangle()[1][1], 220.0);
+  delete clone;
+  if (!clone_ok) {
+    return fail("planar coordinate transform clone changed");
+  }
+
+  return 0;
+}
+
+int check_spherical_coordinate_transform() {
+  cbdam::spherical_coordinate_transform transform(10.0);
+  if (transform.is_planar() || transform.root_count() != 6 ||
+      !near(transform.radius(), 10.0)) {
+    return fail("spherical coordinate transform identity changed");
+  }
+
+  cbdam::coordinate_transform::point3d_t uvh(0.0, 0.0, 2.0);
+  cbdam::coordinate_transform::point3d_t xyz = transform.xyz_from_uvh(uvh);
+  if (!near_point(xyz, 0.0, 0.0, 12.0) ||
+      !near_point(transform.uvh_from_xyz(xyz), 0.0, 0.0, 2.0) ||
+      !near_point(transform.xyz_on_ground(xyz), 0.0, 0.0, 10.0) ||
+      !near(transform.altitude_from_xyz(xyz), 2.0)) {
+    return fail("spherical coordinate transform uvh/xyz roundtrip changed");
+  }
+  if (!near_vector(transform.up_from_uvh(uvh), 0.0, 0.0, 1.0) ||
+      !near_vector(transform.north_from_uvh(uvh), 0.0, 1.0, 0.0) ||
+      !near_vector(transform.east_from_uvh(uvh), 1.0, 0.0, 0.0)) {
+    return fail("spherical coordinate transform orientation vectors changed");
+  }
+
+  if (!near(transform.uv_distance_between(
+                cbdam::coordinate_transform::point2d_t(179.0, 0.0),
+                cbdam::coordinate_transform::point2d_t(-179.0, 0.0)),
+            2.0)) {
+    return fail("spherical coordinate transform longitude wrap distance changed");
+  }
+
+  cbdam::coordinate_transform* clone = transform.clone();
+  const bool clone_ok =
+      clone && !clone->is_planar() && clone->root_count() == 6 &&
+      near_point(clone->xyz_from_uvh(uvh), 0.0, 0.0, 12.0);
+  delete clone;
+  if (!clone_ok) {
+    return fail("spherical coordinate transform clone changed");
+  }
+
+  return 0;
+}
+
+int check_cylindrical_coordinate_transform() {
+  cbdam::cylindrical_coordinate_transform transform(10.0);
+  if (transform.is_planar() || transform.root_count() != 8 ||
+      !near(transform.radius(), 10.0)) {
+    return fail("cylindrical coordinate transform identity changed");
+  }
+
+  cbdam::coordinate_transform::point2d_t uv =
+      transform.uv_from_grid(cbdam::grid_cylindrical_canonical_point(0));
+  if (!near(uv[0], -180.0) || !near(uv[1], -90.0)) {
+    return fail("cylindrical coordinate transform canonical grid mapping changed");
+  }
+
+  cbdam::coordinate_transform* clone = transform.clone();
+  const bool clone_ok =
+      clone && !clone->is_planar() && clone->root_count() == 8 &&
+      near(clone->uv_from_grid(cbdam::grid_cylindrical_canonical_point(0))[0],
+           -180.0);
+  delete clone;
+  if (!clone_ok) {
+    return fail("cylindrical coordinate transform clone changed");
+  }
+
+  return 0;
+}
+
+int check_repository_parameters_roundtrip() {
+  const char* file_name = "terra_sdk_cbdam_repository_smoke.xml";
+  std::remove(file_name);
+
+  cbdam::coordinate_transform::aabox_t box(
+      cbdam::coordinate_transform::point2d_t(10.0, 20.0),
+      cbdam::coordinate_transform::point2d_t(110.0, 220.0));
+  cbdam::planar_coordinate_transform transform(box);
+  cbdam::repository_parameters written(
+      17, 2.5, &transform, "EPSG:4326", "SDK smoke repository");
+
+  written.write_to_file(file_name);
+  if (!written.last_operation_success()) {
+    std::remove(file_name);
+    return fail("failed to write repository parameters");
+  }
+
+  cbdam::repository_parameters read;
+  read.read_from_file(file_name);
+  std::remove(file_name);
+
+  if (!read.last_operation_success()) {
+    return fail("failed to read repository parameters");
+  }
+  if (read.patch_dim() != 17 || !near(read.height_scale_factor(), 2.5)) {
+    return fail("repository numeric parameters changed");
+  }
+  if (read.srs() != "EPSG:4326" || read.about() != "SDK smoke repository") {
+    return fail("repository string parameters changed");
+  }
+  if (!read.is_planar() || !read.get_coordinate_transform()) {
+    return fail("repository planar coordinate transform missing");
+  }
+
+  const cbdam::coordinate_transform::aabox_t& read_box =
+      read.get_coordinate_transform()->bounding_rectangle();
+  if (!near(read_box[0][0], 10.0) || !near(read_box[0][1], 20.0) ||
+      !near(read_box[1][0], 110.0) || !near(read_box[1][1], 220.0)) {
+    return fail("repository coordinate transform bbox changed");
+  }
+
+  cbdam::coordinate_transform::point3d_t uvh(30.0, 40.0, 5.0);
+  cbdam::coordinate_transform::point3d_t xyz =
+      read.get_coordinate_transform()->xyz_from_uvh(uvh);
+  if (!near(xyz[0], 30.0) || !near(xyz[1], 40.0) || !near(xyz[2], 5.0)) {
+    return fail("planar coordinate transform xyz_from_uvh changed");
+  }
+
+  return 0;
+}
+
+int check_raw_image_sampling_and_roundtrip() {
+  cbdam::raw_image image(4, 4);
+  if (!image.is_open() || image.height() != 4 || image.width() != 4) {
+    return fail("raw_image temporary image dimensions changed");
+  }
+
+  image.set_value(100);
+  image.set_value_at(0, 0, 0);
+  image.set_value_at(0, 1, 10);
+  image.set_value_at(1, 0, 20);
+  image.set_value_at(1, 1, 30);
+  image.set_value_at(3, 3, 77);
+
+  if (image(0, 0) != 0 || image(1, 1) != 30 || image(3, 3) != 77) {
+    return fail("raw_image direct value access changed");
+  }
+  if (image.value_at_parametric_coords(1.0f / 6.0f, 1.0f / 6.0f) != 15) {
+    return fail("raw_image bilinear sampling changed");
+  }
+  if (image.value_at_parametric_coords(1.0f, 1.0f) != 77) {
+    return fail("raw_image edge sampling changed");
+  }
+
+  const char* file_name = "terra_sdk_cbdam_raw_image_smoke.raw";
+  std::remove(file_name);
+  {
+    cbdam::raw_image written;
+    written.open_to_write(3, 5, file_name);
+    if (!written.is_open() || written.height() != 3 || written.width() != 5) {
+      std::remove(file_name);
+      return fail("raw_image persistent write open changed");
+    }
+    written.set_value_at(0, 0, -7);
+    written.set_value_at(2, 4, 42);
+    written.close();
+  }
+  {
+    cbdam::raw_image read;
+    read.open_to_read(file_name);
+    std::remove(file_name);
+    if (!read.is_open() || read.height() != 3 || read.width() != 5) {
+      return fail("raw_image persistent read header changed");
+    }
+    if (read(0, 0) != -7 || read(2, 4) != 42) {
+      return fail("raw_image persistent data roundtrip changed");
+    }
+  }
+
+  return 0;
+}
+
+}  // namespace
+
+int main() {
+  if (int status = check_grid_diamond_topology()) {
+    return status;
+  }
+  if (int status = check_diamond_vertices_ray_intersection()) {
+    return status;
+  }
+  if (int status = check_priority_diamond_ordering()) {
+    return status;
+  }
+  if (int status = check_planar_coordinate_transform()) {
+    return status;
+  }
+  if (int status = check_spherical_coordinate_transform()) {
+    return status;
+  }
+  if (int status = check_cylindrical_coordinate_transform()) {
+    return status;
+  }
+  if (int status = check_repository_parameters_roundtrip()) {
+    return status;
+  }
+  if (int status = check_raw_image_sampling_and_roundtrip()) {
+    return status;
+  }
+  std::cout
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, and raw_image"
+      << std::endl;
+  return 0;
+}

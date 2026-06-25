@@ -7,6 +7,11 @@ This directory keeps the active documentation for the current legacy-core SDK mi
 - [Legacy Core Architecture Panorama](LEGACY_CORE_ARCHITECTURE.md): end-to-end map of viewer, nav3d, builders, services, Ratman, CBDAM, Geo, and SL dependencies.
 - [Architecture](ARCHITECTURE.md): short architecture entry point that links to the current panorama.
 - [Build System](BUILD_SYSTEM.md): Docker, CMake, qmake, output layout, and build caveats.
+- [CMake Migration Plan](CMAKE_MIGRATION_PLAN.md): incremental qmake-to-CMake migration plan and `build/verify_cmake_migration.sh` gate that keep Docker and existing verification active.
+- [CMake Migration Status](CMAKE_MIGRATION_STATUS.md): current additive CMake checkpoint, validation evidence, known boundaries, and next steps.
+- [CMake Migration Verification](CMAKE_MIGRATION_VERIFICATION.md): full and targeted verification commands for additive CMake migration work.
+- [qmakeconfig to CMake Mapping](QMAKECONFIG_CMAKE_MAPPING.md): Phase 1 mapping from legacy qmakeconfig responsibilities to additive CMake modules.
+- [Ratman Base SDK Readiness](RATMAN_BASE_SDK_READINESS.md): base module dependency audit for platform-neutral SDK refactoring.
 - [Artifacts](ARTIFACTS.md): installed binaries, libraries, headers, qmake files, and Apache module outputs.
 - [API](API.md): service API notes for `mod_vicrepo` and `mod_victms`.
 - [Verification](VERIFICATION.md): service and viewer verification commands.

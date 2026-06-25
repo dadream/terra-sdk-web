@@ -15,12 +15,14 @@ fi
 TIMEOUT_SECONDS=${VIEWER_TIMEOUT_SECONDS:-25}
 LOG_FILE=${LOG_FILE:-"${ROOT_DIR}/viewer_1k_smoke.log"}
 CONTAINER_NAME=${CONTAINER_NAME:-vic_cbdam_viewer_1k_smoke}
+VIEWER_BIN=${VIEWER_BIN:-/wksp/workspace_old/output/bin/vic_cbdam_viewer}
 
 echo "=========================================================="
 echo "Starting 1k viewer smoke verification..."
 echo "Dataset: 1k PS Terrain & Texture"
 echo "Elevation: /wksp/workspace_old/data/ps/terrain"
 echo "Texture: /wksp/workspace_old/data/ps/texture/victms.xml"
+echo "Viewer: ${VIEWER_BIN}"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
 echo "=========================================================="
 
@@ -37,7 +39,7 @@ docker run -d \
     -e LD_LIBRARY_PATH=/wksp/workspace_old/output/lib:/wksp/workspace_old/output/lib64 \
     -w /wksp \
     qt-dev-env \
-    /wksp/workspace_old/output/bin/vic_cbdam_viewer \
+    "${VIEWER_BIN}" \
     --elevation /wksp/workspace_old/data/ps/terrain \
     /wksp/workspace_old/data/ps/texture/victms.xml > /dev/null
 

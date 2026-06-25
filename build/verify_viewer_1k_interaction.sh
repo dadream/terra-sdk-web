@@ -6,8 +6,20 @@ BASELINE_DIR=${BASELINE_DIR:-"${ROOT_DIR}/testdata/viewer_baseline/1k"}
 OUTPUT_DIR=${OUTPUT_DIR:-"${ROOT_DIR}/viewer_verify_output/1k"}
 TIMEOUT_SECONDS=${VIEWER_TIMEOUT_SECONDS:-60}
 CONTAINER_NAME=${CONTAINER_NAME:-vic_cbdam_viewer_1k_interaction}
-LOG_FILE="${OUTPUT_DIR}/viewer.log"
 WINDOW_SIZE=${VIEWER_WINDOW_SIZE:-1280x720}
+VIEWER_BIN=${VIEWER_BIN:-/wksp/workspace_old/output/bin/vic_cbdam_viewer}
+
+if [ ! -d "${BASELINE_DIR}" ]; then
+    echo "Missing baseline directory: ${BASELINE_DIR}" >&2
+    exit 2
+fi
+BASELINE_DIR=$(cd "${BASELINE_DIR}" && pwd)
+mkdir -p "${OUTPUT_DIR}"
+OUTPUT_DIR=$(cd "${OUTPUT_DIR}" && pwd)
+LOG_FILE="${OUTPUT_DIR}/viewer.log"
+LOCK_FILE=${LOCK_FILE:-"${OUTPUT_DIR}/viewer_interaction.lock"}
+DOCKER_BASELINE_DIR=/viewer-baseline
+DOCKER_OUTPUT_DIR=/viewer-output
 
 export DISPLAY=${DISPLAY:-:0}
 X11_SOCKET_DIR=/tmp/.X11-unix
@@ -20,14 +32,21 @@ echo "Starting 1k viewer interaction verification..."
 echo "Dataset: 1k PS Terrain & Texture"
 echo "Baseline: ${BASELINE_DIR}"
 echo "Output: ${OUTPUT_DIR}"
+echo "Viewer: ${VIEWER_BIN}"
 echo "Window: ${WINDOW_SIZE}"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
 echo "=========================================================="
 
-mkdir -p "${OUTPUT_DIR}"
+if command -v flock &>/dev/null; then
+    exec 9>"${LOCK_FILE}"
+    flock 9
+else
+    echo "Warning: flock not available; concurrent viewer interaction runs may interfere." >&2
+fi
+
 rm -f "${OUTPUT_DIR}"/*.png "${OUTPUT_DIR}"/state_*.json \
       "${OUTPUT_DIR}/summary.json" "${OUTPUT_DIR}/normalized_log.json" \
-      "${OUTPUT_DIR}/report.html" "${LOG_FILE}"
+      "${OUTPUT_DIR}/report.html" "${OUTPUT_DIR}/viewer.exit" "${LOG_FILE}"
 
 if command -v xhost &>/dev/null; then
     xhost +local:docker > /dev/null 2>&1 || true
@@ -35,43 +54,53 @@ fi
 
 docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
 
-docker run -d \
+viewer_status=124
+if docker run -d \
     --name "${CONTAINER_NAME}" \
     --user "$(id -u):$(id -g)" \
     --network host \
     -v "${ROOT_DIR}:/wksp" \
+    -v "${BASELINE_DIR}:${DOCKER_BASELINE_DIR}:ro" \
+    -v "${OUTPUT_DIR}:${DOCKER_OUTPUT_DIR}" \
     -v "${X11_SOCKET_DIR}:/tmp/.X11-unix" \
     -e DISPLAY="$DISPLAY" \
     -e PREFIX=/wksp/workspace_old/output \
     -e LD_LIBRARY_PATH=/wksp/workspace_old/output/lib:/wksp/workspace_old/output/lib64 \
     -w /wksp \
     qt-dev-env \
-    /wksp/workspace_old/output/bin/vic_cbdam_viewer \
+    "${VIEWER_BIN}" \
     --elevation /wksp/workspace_old/data/ps/terrain \
-    --verify-script /wksp/testdata/viewer_baseline/1k/actions.txt \
-    --verify-output-dir /wksp/viewer_verify_output/1k \
+    --verify-script "${DOCKER_BASELINE_DIR}/actions.txt" \
+    --verify-output-dir "${DOCKER_OUTPUT_DIR}" \
     --verify-exit \
     --verify-window-size "${WINDOW_SIZE}" \
     --verify-log-state \
-    /wksp/workspace_old/data/ps/texture/victms.xml > /dev/null
+    /wksp/workspace_old/data/ps/texture/victms.xml > /dev/null; then
+    for ((i=0; i<TIMEOUT_SECONDS; ++i)); do
+        docker logs "${CONTAINER_NAME}" > "${LOG_FILE}" 2>&1 || true
+        if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
+            docker wait "${CONTAINER_NAME}" > "${OUTPUT_DIR}/viewer.exit" 2>/dev/null || true
+            viewer_status=$(cat "${OUTPUT_DIR}/viewer.exit" 2>/dev/null || echo 1)
+            if [ -z "${viewer_status}" ]; then
+                viewer_status=1
+            fi
+            break
+        fi
+        sleep 1
+    done
 
-viewer_status=124
-for ((i=0; i<TIMEOUT_SECONDS; ++i)); do
     docker logs "${CONTAINER_NAME}" > "${LOG_FILE}" 2>&1 || true
-    if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
-        docker wait "${CONTAINER_NAME}" > "${OUTPUT_DIR}/viewer.exit" 2>/dev/null || true
-        viewer_status=$(cat "${OUTPUT_DIR}/viewer.exit" 2>/dev/null || echo 1)
-        break
+    if docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
+        echo "Viewer interaction verification timed out." >> "${LOG_FILE}"
+        echo "${viewer_status}" > "${OUTPUT_DIR}/viewer.exit"
+        docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
+    else
+        docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
     fi
-    sleep 1
-done
-
-docker logs "${CONTAINER_NAME}" > "${LOG_FILE}" 2>&1 || true
-if docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
-    echo "Viewer interaction verification timed out." >> "${LOG_FILE}"
-    docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
 else
-    docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
+    viewer_status=125
+    echo "${viewer_status}" > "${OUTPUT_DIR}/viewer.exit"
+    echo "docker run failed for viewer interaction verification." > "${LOG_FILE}"
 fi
 
 python3 "${ROOT_DIR}/build/check_viewer_captures.py" \

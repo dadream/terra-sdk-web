@@ -1,0 +1,136 @@
+# CMake Migration Verification
+
+## Purpose
+
+This document defines the verification entry point for the additive qmake-to-CMake migration. It keeps the current Docker environment and qmake build path active while validating that the new CMake path can build and run the same critical viewer/nav3d checks.
+
+## Full Gate
+
+Run the full gate before reviewing or committing CMake migration changes:
+
+```bash
+cd terra-sdk-web
+bash build/verify_cmake_migration.sh
+```
+
+For review evidence, capture the full gate output. Use a stable name such as `cmake_migration_gate_full.log` for submitted review evidence, or `cmake_migration_gate_latest.log` for the latest local checkpoint:
+
+```bash
+cd terra-sdk-web
+mkdir -p viewer_verify_output
+bash build/verify_cmake_migration.sh > viewer_verify_output/cmake_migration_gate_full.log 2>&1
+tail -n 80 viewer_verify_output/cmake_migration_gate_full.log
+```
+
+The full gate runs:
+
+- `build/build_cmake.sh`
+- SDK base smoke test: `terra_sdk_base_math_xml_smoke` for `vic_base_math` and `vic_base_xml`
+- SDK Geo smoke tests: `terra_sdk_geo_tilemap_smoke` for `vic_core_geo_base` tilemap metadata parsing and `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing
+- SDK CBDAM smoke test: `terra_sdk_cbdam_repository_smoke` for `vic_core_cbdam_base` grid diamond topology, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, and `raw_image` tiled storage/sampling
+- CTest registration for the SDK smoke tests; `build/build_cmake.sh` fails if any expected test name is not discoverable
+- `build/build.sh`
+- `build/check_cmake_artifacts.sh`
+- qmake `vic_cbdam_viewer` smoke verification
+- CMake `vic_cbdam_viewer` smoke verification
+- qmake `vic_ratman_nav3d` startup/data-load smoke verification
+- CMake `vic_ratman_nav3d` startup/data-load smoke verification
+- qmake viewer interaction baseline verification
+- CMake viewer interaction baseline verification
+
+The CMake configure phase should also report APXS and Apache header discovery when the Docker image provides them. The CMake build now includes the build-only `vic_service_mod_victms` shadow target, and `build/check_cmake_artifacts.sh` verifies the resulting CMake-only `mod_victms.so` artifact.
+
+Artifact checks are driven by:
+
+```text
+terra-sdk-web/build/cmake_artifacts.tsv
+```
+
+Every new additive CMake target must be added to this manifest as either `qmake` parity or `cmake-only`. During CMake configure, the target helpers also write:
+
+```text
+terra-sdk-web/workspace_old/build/cmake/terra_sdk_cmake_artifacts.tsv
+```
+
+`build/check_cmake_artifacts.sh` compares that generated registry with the hand-authored manifest, so a newly added helper-based target fails the gate if it is not registered for artifact parity. Validate the manifest format without requiring build outputs:
+
+```bash
+cd terra-sdk-web
+bash build/validate_cmake_artifacts_manifest.sh
+```
+
+## Shell And Path Notes
+
+Run the commands from a WSL/bash shell whenever possible. When launching WSL commands from PowerShell, avoid expanding `OUTPUT_DIR=$PWD/...` on the PowerShell side because Docker may receive a path like `Microsoft.PowerShell.Core/FileSystem::...`, which is not a valid bind mount. Use an explicit WSL path instead, for example:
+
+```bash
+OUTPUT_DIR=/path/to/terra-sdk-web/viewer_verify_output/1k_cmake
+```
+
+## Targeted Iteration
+
+Use environment flags only for local iteration after a full gate has already passed:
+
+```bash
+RUN_CMAKE_BUILD=0 RUN_QMAKE_BUILD=0 bash build/verify_cmake_migration.sh
+```
+
+Common flags:
+
+- `RUN_CMAKE_BUILD=0`: reuse the existing CMake build output.
+- `RUN_QMAKE_BUILD=0`: reuse the existing qmake build output.
+- `RUN_ARTIFACT_CHECK=0`: skip artifact parity checks.
+- `RUN_VIEWER_SMOKE=0`: skip viewer smoke checks.
+- `RUN_NAV3D_SMOKE=0`: skip nav3d smoke checks.
+- `RUN_VIEWER_INTERACTION=0`: skip viewer interaction baseline checks.
+
+Do not use skipped runs as final review evidence.
+
+## Expected Evidence
+
+The latest full gate should contain:
+
+```text
+Artifact manifest validation passed:
+SDK smoke passed: vic_base_math and vic_base_xml
+SDK smoke passed: vic_core_geo_base tilemap_config
+SDK smoke passed: vic_core_geo_base VICTMS conventions
+SDK smoke passed: vic_core_cbdam_base grid diamonds, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, and raw_image
+100% tests passed, 0 tests failed out of 4
+CMake artifact registry matches manifest entries.
+CMake/qmake artifact parity check passed.
+OK cmake-only mod_victms.so
+Smoke check passed: nav3d loaded terrain/texture.
+CMake migration verification gate passed.
+Executed steps:
+```
+
+The current checkpoint log from the latest local run is:
+
+```text
+terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
+```
+
+Viewer interaction outputs should include separate qmake and CMake reports:
+
+```text
+terra-sdk-web/viewer_verify_output/1k/report.html
+terra-sdk-web/viewer_verify_output/1k_cmake/report.html
+```
+
+Nav3D smoke outputs should include separate qmake and CMake logs plus script-status files:
+
+```text
+terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_smoke.log
+terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_smoke.exit
+terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.log
+terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.exit
+```
+
+The `.exit` files record the smoke script result, not necessarily the long-running GUI process exit code.
+
+## Related Documents
+
+- `docs/CMAKE_MIGRATION_PLAN.md`
+- `docs/CMAKE_MIGRATION_STATUS.md`
+- `docs/viewer_baseline/USAGE.md`
