@@ -1,4 +1,5 @@
 #include <vic/math/SS.h>
+#include <vic/math/nelder_mead_minimizer.hpp>
 #include <vic/math/scalar_functor.hpp>
 #include <vic/math/scalar_functor_solver.hpp>
 #include <vic/math/scatter_search_minimizer.hpp>
@@ -123,6 +124,29 @@ int check_scatter_search_minimizer() {
   return 0;
 }
 
+int check_nelder_mead_minimizer() {
+  bounded_quadratic_functor objective;
+  vic::math::nelder_mead_minimizer<double, double> minimizer;
+  minimizer.set_objective_function(&objective);
+  minimizer.set_max_step_count(2);
+
+  const double start[2] = {0.0, 0.0};
+  minimizer.set_starting_guess(start);
+  minimizer.solve_step();
+
+  const double* best_arg = minimizer.best_argument();
+  const double best_value = minimizer.best_value();
+  if (minimizer.step_count() != 1 ||
+      !std::isfinite(best_arg[0]) || !std::isfinite(best_arg[1]) ||
+      !std::isfinite(best_value) || best_value < 0.0 ||
+      best_value > 20.0 ||
+      !almost_equal(best_value, objective(best_arg), 1e-6)) {
+    return fail("vic::math::nelder_mead_minimizer single step failed");
+  }
+
+  return 0;
+}
+
 int fail(const std::string& message) {
   std::cerr << "SDK smoke failed: " << message << std::endl;
   return 1;
@@ -156,6 +180,9 @@ int check_math() {
     return status;
   }
   if (int status = check_scatter_search_minimizer()) {
+    return status;
+  }
+  if (int status = check_nelder_mead_minimizer()) {
     return status;
   }
 
