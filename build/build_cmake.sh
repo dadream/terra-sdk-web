@@ -42,6 +42,7 @@ docker run --rm \
       terra_sdk_geo_tilemap_smoke
       terra_sdk_geo_victms_smoke
       terra_sdk_geo_srs_smoke
+      terra_sdk_geo_builder_smoke
       terra_sdk_vfs_repository_smoke
       terra_sdk_cbdam_repository_smoke
     )
