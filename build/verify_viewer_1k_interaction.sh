@@ -8,6 +8,8 @@ TIMEOUT_SECONDS=${VIEWER_TIMEOUT_SECONDS:-60}
 CONTAINER_NAME=${CONTAINER_NAME:-vic_cbdam_viewer_1k_interaction}
 WINDOW_SIZE=${VIEWER_WINDOW_SIZE:-1280x720}
 VIEWER_BIN=${VIEWER_BIN:-/wksp/workspace_old/output/bin/vic_cbdam_viewer}
+VIEWER_ELEVATION_PATH=${VIEWER_ELEVATION_PATH:-/wksp/workspace_old/data/ps/terrain}
+VIEWER_TEXTURE_PATH=${VIEWER_TEXTURE_PATH:-/wksp/workspace_old/data/ps/texture/victms.xml}
 
 if [ ! -d "${BASELINE_DIR}" ]; then
     echo "Missing baseline directory: ${BASELINE_DIR}" >&2
@@ -32,6 +34,8 @@ echo "Starting 1k viewer interaction verification..."
 echo "Dataset: 1k PS Terrain & Texture"
 echo "Baseline: ${BASELINE_DIR}"
 echo "Output: ${OUTPUT_DIR}"
+echo "Elevation: ${VIEWER_ELEVATION_PATH}"
+echo "Texture: ${VIEWER_TEXTURE_PATH}"
 echo "Viewer: ${VIEWER_BIN}"
 echo "Window: ${WINDOW_SIZE}"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
@@ -69,13 +73,13 @@ if docker run -d \
     -w /wksp \
     qt-dev-env \
     "${VIEWER_BIN}" \
-    --elevation /wksp/workspace_old/data/ps/terrain \
+    --elevation "${VIEWER_ELEVATION_PATH}" \
     --verify-script "${DOCKER_BASELINE_DIR}/actions.txt" \
     --verify-output-dir "${DOCKER_OUTPUT_DIR}" \
     --verify-exit \
     --verify-window-size "${WINDOW_SIZE}" \
     --verify-log-state \
-    /wksp/workspace_old/data/ps/texture/victms.xml > /dev/null; then
+    "${VIEWER_TEXTURE_PATH}" > /dev/null; then
     for ((i=0; i<TIMEOUT_SECONDS; ++i)); do
         docker logs "${CONTAINER_NAME}" > "${LOG_FILE}" 2>&1 || true
         if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then

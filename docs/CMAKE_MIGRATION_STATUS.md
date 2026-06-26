@@ -19,10 +19,11 @@ Implemented:
 - CMake/qmake artifact parity check: `build/check_cmake_artifacts.sh`, including manifest-to-registry drift detection for helper-generated artifacts.
 - Builder CLI smoke verification: `build/verify_builder_cli_smoke.sh`, covering qmake/CMake no-argument startup and argument-error markers for `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder`, plus qmake/CMake `vic_geo_raster_quadtree_builder --create` `victms.xml` output parity.
 - Builder 1k rebuild verification: `build/verify_builder_1k_rebuild.sh`, covering qmake/CMake rebuild of 1k terrain and texture outputs into ignored per-run directories, metadata comparison, and terrain artifact size parity.
+- Builder rebuild viewer smoke verification: `build/verify_builder_1k_rebuild_viewer_smoke.sh`, covering qmake/CMake viewer loading of freshly rebuilt qmake/CMake 1k terrain and texture outputs.
 - Dual-build migration gate: `build/verify_cmake_migration.sh`.
 - Nav3D 1k smoke verification: `build/verify_nav3d_1k_smoke.sh`.
 - Nav3D smoke runtime template: `testdata/nav3d/1k/georatman/config.xml`.
-- CMake-aware viewer verification through `VIEWER_BIN`.
+- CMake-aware viewer verification through `VIEWER_BIN`, with optional `VIEWER_ELEVATION_PATH` and `VIEWER_TEXTURE_PATH` overrides for rebuilt dataset outputs.
 - Exact-name CTest registration checks in `build/build_cmake.sh` for the sixteen current SDK smoke tests.
 - Verification-only viewer window sizing in `ratman/apps/cbdam/viewer/`, including a GL framebuffer size guard before scripted actions.
 - qmakeconfig-to-CMake responsibility map: `docs/QMAKECONFIG_CMAKE_MAPPING.md`.
@@ -48,7 +49,7 @@ terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
 
 This log must be refreshed after any change to CMake targets, SDK smoke tests, artifact manifests, viewer/nav3d verification, or service module outputs. The current SDK smoke set includes the base smoke tests, Geo tilemap/VICTMS/SRS/builder checks, VFS repository/local access checks, CBDAM repository behavior checks, and Ratman core utility/camera checks listed above.
 
-The current gate also includes builder CLI smoke checks and a 1k builder rebuild check. They freeze current no-argument argument-handling behavior for qmake and CMake builder binaries, verify the lightweight Geo quadtree create output, and compare qmake/CMake regenerated 1k metadata and terrain artifact sizes. A future stronger builder gate should point viewer smoke/interaction directly at rebuilt outputs.
+The current gate also includes builder CLI smoke checks, a 1k builder rebuild check, and viewer smoke against the rebuilt qmake/CMake builder outputs. They freeze current no-argument argument-handling behavior for qmake and CMake builder binaries, verify the lightweight Geo quadtree create output, compare qmake/CMake regenerated 1k metadata and terrain artifact sizes, and prove those regenerated outputs can be consumed by `vic_cbdam_viewer`.
 
 This log was produced by redirecting the full gate output as described in `docs/CMAKE_MIGRATION_VERIFICATION.md`. The reusable review command in that document still uses `cmake_migration_gate_full.log`; either name is acceptable when the log contains the required pass markers.
 
@@ -78,6 +79,7 @@ OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
 1k builder rebuild verification passed.
+Builder rebuild viewer smoke passed: qmake and CMake viewer loaded rebuilt outputs.
 Smoke check passed: nav3d loaded terrain/texture.
 CMake migration verification gate passed.
 ```
@@ -91,6 +93,9 @@ The gate currently covers:
 - CMake build.
 - qmake build.
 - Manifest validation and CMake/qmake library and executable artifact parity from `build/cmake_artifacts.tsv`.
+- qmake and CMake builder CLI smoke checks.
+- qmake and CMake 1k builder rebuild checks.
+- qmake and CMake viewer smoke checks against rebuilt builder outputs.
 - qmake and CMake `vic_cbdam_viewer` smoke checks.
 - qmake and CMake `vic_ratman_nav3d` startup/data-load smoke checks.
 - qmake and CMake viewer interaction baseline checks.

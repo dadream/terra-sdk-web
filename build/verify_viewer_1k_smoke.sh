@@ -16,12 +16,14 @@ TIMEOUT_SECONDS=${VIEWER_TIMEOUT_SECONDS:-25}
 LOG_FILE=${LOG_FILE:-"${ROOT_DIR}/viewer_1k_smoke.log"}
 CONTAINER_NAME=${CONTAINER_NAME:-vic_cbdam_viewer_1k_smoke}
 VIEWER_BIN=${VIEWER_BIN:-/wksp/workspace_old/output/bin/vic_cbdam_viewer}
+VIEWER_ELEVATION_PATH=${VIEWER_ELEVATION_PATH:-/wksp/workspace_old/data/ps/terrain}
+VIEWER_TEXTURE_PATH=${VIEWER_TEXTURE_PATH:-/wksp/workspace_old/data/ps/texture/victms.xml}
 
 echo "=========================================================="
 echo "Starting 1k viewer smoke verification..."
 echo "Dataset: 1k PS Terrain & Texture"
-echo "Elevation: /wksp/workspace_old/data/ps/terrain"
-echo "Texture: /wksp/workspace_old/data/ps/texture/victms.xml"
+echo "Elevation: ${VIEWER_ELEVATION_PATH}"
+echo "Texture: ${VIEWER_TEXTURE_PATH}"
 echo "Viewer: ${VIEWER_BIN}"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
 echo "=========================================================="
@@ -40,14 +42,14 @@ docker run -d \
     -w /wksp \
     qt-dev-env \
     "${VIEWER_BIN}" \
-    --elevation /wksp/workspace_old/data/ps/terrain \
-    /wksp/workspace_old/data/ps/texture/victms.xml > /dev/null
+    --elevation "${VIEWER_ELEVATION_PATH}" \
+    "${VIEWER_TEXTURE_PATH}" > /dev/null
 
 viewer_status=1
 for ((i=0; i<TIMEOUT_SECONDS; ++i)); do
     docker logs "${CONTAINER_NAME}" > "${LOG_FILE}" 2>&1 || true
-    if grep -q "connected to texture layer /wksp/workspace_old/data/ps/texture/victms.xml" "${LOG_FILE}" && \
-       grep -q "initialize GL" "${LOG_FILE}"; then
+    if grep -Fq "connected to texture layer ${VIEWER_TEXTURE_PATH}" "${LOG_FILE}" && \
+       grep -Fq "initialize GL" "${LOG_FILE}"; then
         echo "Smoke check passed: texture layer connected and OpenGL initialized."
         viewer_status=0
         break

@@ -6,6 +6,7 @@ OUTPUT_SUBDIR=${OUTPUT_SUBDIR:-viewer_verify_output/builders/1k_rebuild}
 OUTPUT_DIR="${ROOT_DIR}/${OUTPUT_SUBDIR}"
 mkdir -p "${OUTPUT_DIR}"
 RUN_DIR=$(mktemp -d "${OUTPUT_DIR}/run.XXXXXX")
+printf "%s\n" "${RUN_DIR}" > "${OUTPUT_DIR}/latest_run.txt"
 
 QMAKE_GEO_BUILDER_BIN=${QMAKE_GEO_BUILDER_BIN:-/wksp/output/bin/vic_geo_raster_quadtree_builder}
 CMAKE_GEO_BUILDER_BIN=${CMAKE_GEO_BUILDER_BIN:-/wksp/build/cmake/vic_geo_raster_quadtree_builder}
