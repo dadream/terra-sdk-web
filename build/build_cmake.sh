@@ -44,6 +44,7 @@ docker run --rm \
       terra_sdk_geo_srs_smoke
       terra_sdk_geo_builder_smoke
       terra_sdk_vfs_repository_smoke
+      terra_sdk_cbdam_geo_smoke
       terra_sdk_cbdam_repository_smoke
     )
     for expected_ctest in "${EXPECTED_CTESTS[@]}"; do
