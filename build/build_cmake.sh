@@ -36,6 +36,7 @@ docker run --rm \
     EXPECTED_CTESTS=(
       terra_sdk_base_math_xml_smoke
       terra_sdk_base_img_smoke
+      terra_sdk_base_curlstream_smoke
       terra_sdk_geo_tilemap_smoke
       terra_sdk_geo_victms_smoke
       terra_sdk_cbdam_repository_smoke
