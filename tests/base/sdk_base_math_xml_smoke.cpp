@@ -1,6 +1,7 @@
 #include <vic/math/SS.h>
 #include <vic/math/scalar_functor.hpp>
 #include <vic/math/scalar_functor_solver.hpp>
+#include <vic/math/scatter_search_minimizer.hpp>
 #include <vic/xml/document.hpp>
 
 #include <cmath>
@@ -28,6 +29,18 @@ public:
 
   double operator()(const double* x) const {
     return x[0] + x[1];
+  }
+};
+
+class bounded_quadratic_functor
+    : public vic::math::scalar_functor<double, double> {
+public:
+  bounded_quadratic_functor() : vic::math::scalar_functor<double, double>(2) {}
+
+  double operator()(const double* x) const {
+    const double dx = x[0] - 1.0;
+    const double dy = x[1] + 2.0;
+    return dx * dx + dy * dy;
   }
 };
 
@@ -65,6 +78,51 @@ int check_scalar_functor_solver(sum_functor& fn) {
   return 0;
 }
 
+int check_scatter_search_minimizer() {
+  bounded_quadratic_functor objective;
+  vic::math::scatter_search_minimizer<double, double> minimizer;
+  minimizer.set_objective_function(&objective);
+
+  if (minimizer.diversity_set_count() != 10 ||
+      minimizer.quality_set_count() != 10 ||
+      minimizer.reference_set_count() != 20 ||
+      minimizer.diversificator_set_count() != 100 ||
+      minimizer.max_step_count() != 20 ||
+      !minimizer.is_local_optimization_enabled()) {
+    return fail("vic::math::scatter_search_minimizer defaults changed");
+  }
+
+  minimizer.set_diversity_set_count(3);
+  minimizer.set_quality_set_count(2);
+  minimizer.set_diversificator_set_count(12);
+  minimizer.set_is_local_optimization_enabled(false);
+  minimizer.set_max_step_count(1);
+  if (minimizer.diversity_set_count() != 3 ||
+      minimizer.quality_set_count() != 2 ||
+      minimizer.reference_set_count() != 5 ||
+      minimizer.diversificator_set_count() != 12 ||
+      minimizer.is_local_optimization_enabled()) {
+    return fail("vic::math::scatter_search_minimizer configuration failed");
+  }
+
+  const double arg_min[2] = {-4.0, -4.0};
+  const double arg_max[2] = {4.0, 4.0};
+  minimizer.set_arg_bounds(arg_min, arg_max);
+  minimizer.solve_step();
+
+  const double* best_arg = minimizer.best_argument();
+  const double best_value = minimizer.best_value();
+  if (minimizer.step_count() != 1 ||
+      best_arg[0] < arg_min[0] || best_arg[0] > arg_max[0] ||
+      best_arg[1] < arg_min[1] || best_arg[1] > arg_max[1] ||
+      !(best_value >= 0.0 && best_value <= 1000.0) ||
+      !almost_equal(best_value, objective(best_arg), 1e-6)) {
+    return fail("vic::math::scatter_search_minimizer bounded step failed");
+  }
+
+  return 0;
+}
+
 int fail(const std::string& message) {
   std::cerr << "SDK smoke failed: " << message << std::endl;
   return 1;
@@ -95,6 +153,9 @@ int check_math() {
   }
 
   if (int status = check_scalar_functor_solver(fn)) {
+    return status;
+  }
+  if (int status = check_scatter_search_minimizer()) {
     return status;
   }
 
