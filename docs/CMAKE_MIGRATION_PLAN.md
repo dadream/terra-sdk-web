@@ -32,7 +32,7 @@ spacelib/sl
   -> builders, services, viewer, nav3d
 ```
 
-`spacelib` already has CMake. `ratman` is still organized around qmake and qmakeconfig. `terra-sdk-web` owns Docker orchestration, build scripts, datasets, deployment helpers, and verification tooling.
+`spacelib` already has CMake. `ratman` is still organized around qmake and qmakeconfig. `terra-sdk-web` owns Docker orchestration, build scripts, datasets, deployment helpers, and verification tooling. The migration direction is therefore build-system first: keep the existing source tree and qmake projects intact, then add CMake targets and tests that prove the same behavior from the bottom of the dependency graph upward.
 
 ## Phase Acceptance Rules
 
@@ -108,7 +108,7 @@ Validation adds spacelib build and tests where available, followed by the full D
 Start with the lowest-level non-UI libraries under `ratman/base`. For each library:
 
 - `docs/RATMAN_BASE_SDK_READINESS.md` classifies base modules by SDK-readiness and identifies which modules must remain adapters or rendering support during the build-system migration.
-- `cmake/RatmanSdkSmokeTests.cmake`, `tests/base/sdk_base_math_xml_smoke.cpp`, `tests/base/sdk_base_img_smoke.cpp`, `tests/base/sdk_base_curlstream_smoke.cpp`, `tests/base/sdk_base_qxml_smoke.cpp`, `tests/base/sdk_base_fetcher_smoke.cpp`, `tests/core/sdk_geo_tilemap_smoke.cpp`, `tests/core/sdk_geo_victms_smoke.cpp`, and `tests/core/sdk_cbdam_repository_smoke.cpp` add the first CMake-only SDK smoke tests for high-readiness base modules, selected `vic_base_img` image storage/quadtree processing behavior, `vic_base_curlstream` URL/local stream adapter behavior, `vic_base_qxml` Qt XML database adapter behavior, `vic_base_fetcher` lifecycle/text decode behavior, platform-neutral Geo/TMS metadata parsing, VICTMS tile naming, TMS TileMap resource parsing, CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. The smoke executables are also registered with CTest so later SDK tests can use the standard CMake test entry.
+- `cmake/RatmanSdkSmokeTests.cmake`, `tests/base/sdk_base_math_xml_smoke.cpp`, `tests/base/sdk_base_img_smoke.cpp`, `tests/base/sdk_base_curlstream_smoke.cpp`, `tests/base/sdk_base_qxml_smoke.cpp`, `tests/base/sdk_base_fetcher_smoke.cpp`, `tests/core/sdk_geo_tilemap_smoke.cpp`, `tests/core/sdk_geo_victms_smoke.cpp`, `tests/core/sdk_geo_srs_smoke.cpp`, and `tests/core/sdk_cbdam_repository_smoke.cpp` add the first CMake-only SDK smoke tests for high-readiness base modules, selected `vic_base_img` image storage/quadtree processing behavior, `vic_base_curlstream` URL/local stream adapter behavior, `vic_base_qxml` Qt XML database adapter behavior, `vic_base_fetcher` lifecycle/text decode behavior, platform-neutral Geo/TMS metadata parsing, VICTMS tile naming, TMS TileMap resource parsing, Geo SRS parsing/unit/coordinate transformation behavior, CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. The smoke executables are also registered with CTest so later SDK tests can use the standard CMake test entry.
 
 - add a CMake target with the same public headers and linked dependencies;
 - keep the qmake project unchanged;
@@ -216,15 +216,24 @@ Only remove qmakeconfig after every active target has a CMake equivalent, qmake 
 
 | Change type | Required validation |
 | --- | --- |
+| Documentation only | `git diff --check`; run the narrow referenced command if the doc changes a command, path, or required marker |
 | CMake helper only | `bash build/build_cmake.sh`, `git diff --check` |
-| qmakeconfig-equivalent option | `bash build/build_cmake.sh`, `bash build/build.sh` |
+| qmakeconfig-equivalent option | `bash build/build_cmake.sh`, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh` |
 | spacelib foundation changes | `bash build/build_cmake.sh`, `bash build/check_cmake_artifacts.sh`, `cd ../spacelib && git status --short` |
-| Additive base/core library targets | `bash build/build_cmake.sh`, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh`, viewer smoke |
-| Core library | CMake target build, qmake full build, relevant SDK/unit test |
+| Additive base library target | `bash build/build_cmake.sh`, matching `ctest -R terra_sdk_base_.*_smoke`, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh` |
+| Additive core/CBDAM/Geo library target | `bash build/build_cmake.sh`, matching SDK/unit smoke test, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh` |
+| SDK smoke test change | `bash build/build_cmake.sh`; before commit run `bash build/verify_cmake_migration.sh` and refresh `viewer_verify_output/cmake_migration_gate_latest.log` |
 | Terrain/texture builder | Rebuild 1k dataset, viewer smoke, viewer interaction |
 | Viewer/nav3d UI | CMake build, artifact parity, qmake viewer smoke, CMake viewer smoke with `VIEWER_BIN`, viewer interaction, manual GUI check |
 | Build-only service module | `bash build/build_cmake.sh`, `bash build/validate_cmake_artifacts_manifest.sh`, `bash build/check_cmake_artifacts.sh` |
 | Service deployment parity | Full build, service deploy/verify script |
+
+For commits that change CMake targets, target dependencies, artifact manifests, SDK smoke tests, viewer/nav3d verification, or service module outputs, the final review evidence should be the full gate:
+
+```bash
+cd terra-sdk-web
+bash build/verify_cmake_migration.sh > viewer_verify_output/cmake_migration_gate_latest.log 2>&1
+```
 
 ## Risks and Controls
 
@@ -252,6 +261,7 @@ Only remove qmakeconfig after every active target has a CMake equivalent, qmake 
 - `terra-sdk-web/tests/core/sdk_cbdam_repository_smoke.cpp`
 - `terra-sdk-web/tests/core/sdk_geo_tilemap_smoke.cpp`
 - `terra-sdk-web/tests/core/sdk_geo_victms_smoke.cpp`
+- `terra-sdk-web/tests/core/sdk_geo_srs_smoke.cpp`
 - `terra-sdk-web/testdata/nav3d/1k/local_1k.xml`
 - `terra-sdk-web/testdata/nav3d/1k/georatman/config.xml`
 - `terra-sdk-web/workspace_old/build/cmake/mod_victms.so`

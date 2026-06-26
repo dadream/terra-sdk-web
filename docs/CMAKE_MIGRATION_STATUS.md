@@ -21,11 +21,11 @@ Implemented:
 - Nav3D 1k smoke verification: `build/verify_nav3d_1k_smoke.sh`.
 - Nav3D smoke runtime template: `testdata/nav3d/1k/georatman/config.xml`.
 - CMake-aware viewer verification through `VIEWER_BIN`.
-- Exact-name CTest registration checks in `build/build_cmake.sh` for the eight current SDK smoke tests.
+- Exact-name CTest registration checks in `build/build_cmake.sh` for the nine current SDK smoke tests.
 - Verification-only viewer window sizing in `ratman/apps/cbdam/viewer/`, including a GL framebuffer size guard before scripted actions.
 - qmakeconfig-to-CMake responsibility map: `docs/QMAKECONFIG_CMAKE_MAPPING.md`.
 - Ratman base SDK-readiness audit: `docs/RATMAN_BASE_SDK_READINESS.md`.
-- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage and quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
+- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage and quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, `terra_sdk_geo_srs_smoke` for Geo SRS parsing, unit reporting, copy/reset behavior, and WGS84 coordinate transformations, and `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
 
 ## Validation Evidence
 
@@ -42,7 +42,7 @@ Latest full gate log from the current checkpoint:
 terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
 ```
 
-This log was refreshed after `terra_sdk_base_img_smoke` was added for `vic_base_img` image storage/quadtree processing behavior, `terra_sdk_base_curlstream_smoke` was added for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` was added for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` was added for fetcher lifecycle/text decode behavior, `terra_sdk_geo_victms_smoke` was extended to cover TMS TileMap resource parsing, and `terra_sdk_cbdam_repository_smoke` was extended to cover CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout.
+This log must be refreshed after any change to CMake targets, SDK smoke tests, artifact manifests, viewer/nav3d verification, or service module outputs. The current SDK smoke set includes the base smoke tests, Geo tilemap/VICTMS/SRS checks, and CBDAM repository behavior checks listed above.
 
 This log was produced by redirecting the full gate output as described in `docs/CMAKE_MIGRATION_VERIFICATION.md`. The reusable review command in that document still uses `cmake_migration_gate_full.log`; either name is acceptable when the log contains the required pass markers.
 
@@ -57,8 +57,9 @@ SDK smoke passed: vic_base_qxml database adapter
 SDK smoke passed: vic_base_fetcher lifecycle and text decode
 SDK smoke passed: vic_core_geo_base tilemap_config
 SDK smoke passed: vic_core_geo_base VICTMS conventions
+SDK smoke passed: vic_core_geo_srs spatial_reference
 SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor
-100% tests passed, 0 tests failed out of 8
+100% tests passed, 0 tests failed out of 9
 CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
@@ -68,7 +69,7 @@ CMake migration verification gate passed.
 
 The latest run also produced passing qmake and CMake viewer interaction summaries with `1280x720` captures under `viewer_verify_output/1k/` and `viewer_verify_output/1k_cmake/`. Both summaries reported zero failed checks, and the qmake/CMake viewer and nav3d exit files contained `0`.
 
-The latest full gate log contains all SDK smoke pass markers and the CTest summary for `terra_sdk_base_math_xml_smoke`, `terra_sdk_base_img_smoke`, `terra_sdk_base_curlstream_smoke`, `terra_sdk_base_qxml_smoke`, `terra_sdk_base_fetcher_smoke`, `terra_sdk_geo_tilemap_smoke`, `terra_sdk_geo_victms_smoke`, and `terra_sdk_cbdam_repository_smoke`, proving these SDK smoke tests are part of the migration gate and discoverable through the standard CTest entry.
+The latest full gate log should contain all SDK smoke pass markers and the CTest summary for `terra_sdk_base_math_xml_smoke`, `terra_sdk_base_img_smoke`, `terra_sdk_base_curlstream_smoke`, `terra_sdk_base_qxml_smoke`, `terra_sdk_base_fetcher_smoke`, `terra_sdk_geo_tilemap_smoke`, `terra_sdk_geo_victms_smoke`, `terra_sdk_geo_srs_smoke`, and `terra_sdk_cbdam_repository_smoke`, proving these SDK smoke tests are part of the migration gate and discoverable through the standard CTest entry.
 
 The gate currently covers:
 
@@ -90,10 +91,10 @@ The gate currently covers:
 
 ## Next Steps
 
-1. Review and commit the current `terra-sdk-web` and `ratman` changes separately.
+1. Keep expanding SDK-level tests for platform-independent Geo/CBDAM behavior in dependency order before removing Qt from core libraries.
 2. Continue reducing qmakeconfig responsibilities only through CMake modules and validated target parity.
-3. Continue adding focused SDK-level tests for platform-independent CBDAM/Geo behavior before removing Qt from core libraries.
-4. Migrate service modules only after core, builder, viewer, and nav3d parity remains stable.
+3. Add service deployment parity only after core, builder, viewer, and nav3d parity remains stable.
+4. Refresh `viewer_verify_output/cmake_migration_gate_latest.log` with the full gate before each CMake migration review.
 
 ## Related Documents
 
