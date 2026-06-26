@@ -64,10 +64,73 @@ docker run --rm \
       echo "${label}: exit ${status}, marker matched: ${expected_pattern}"
     }
 
+    check_geo_create() {
+      local label=$1
+      local bin=$2
+      local create_root=$3
+      local base_dir="${create_root}/${label}"
+      local tree_name="texture"
+      local tree_dir="${base_dir}/${tree_name}"
+      local config_file="${tree_dir}/victms.xml"
+      local log_file="${BUILDER_OUTPUT_DIR}/${label}_create.log"
+      local exit_file="${BUILDER_OUTPUT_DIR}/${label}_create.exit"
+
+      mkdir -p "${base_dir}"
+
+      set +e
+      "${bin}" \
+        --create \
+        --quadtree-base-dir "${base_dir}" \
+        --quadtree-name "${tree_name}" \
+        --quadtree-profile none \
+        --quadtree-srs EPSG:4326 \
+        --quadtree-u0 10 \
+        --quadtree-v0 20 \
+        --quadtree-u1 30 \
+        --quadtree-v1 40 \
+        --quadtree-nu 1 \
+        --quadtree-nv 1 \
+        --quadtree-img-width 64 \
+        --quadtree-img-height 32 \
+        --quadtree-img-format PNG \
+        > "${log_file}" 2>&1
+      local status=$?
+      set -e
+      echo "${status}" > "${exit_file}"
+
+      if [ "${status}" != "0" ]; then
+        echo "${label} create: expected exit 0, got ${status}" >&2
+        cat "${log_file}" >&2
+        return 1
+      fi
+      if [ ! -f "${config_file}" ]; then
+        echo "${label} create: missing ${config_file}" >&2
+        cat "${log_file}" >&2
+        return 1
+      fi
+      if ! grep -q "<victms>" "${config_file}" || \
+         ! grep -q "EPSG:4326" "${config_file}" || \
+         ! grep -q "image/png" "${config_file}"; then
+        echo "${label} create: generated victms.xml is missing expected markers" >&2
+        cat "${config_file}" >&2
+        return 1
+      fi
+
+      echo "${label} create: generated ${config_file}"
+    }
+
     check_noarg qmake_geo_builder "${QMAKE_GEO_BUILDER_BIN}" 1 "Select --create or --update"
     check_noarg cmake_geo_builder "${CMAKE_GEO_BUILDER_BIN}" 1 "Select --create or --update"
     check_noarg qmake_cbdam_mpi_builder "${QMAKE_CBDAM_BUILDER_BIN}" 2 "Missing input file name"
     check_noarg cmake_cbdam_mpi_builder "${CMAKE_CBDAM_BUILDER_BIN}" 2 "Missing input file name"
+
+    create_root=$(mktemp -d "${BUILDER_OUTPUT_DIR}/geo_create.XXXXXX")
+    check_geo_create qmake_geo_builder "${QMAKE_GEO_BUILDER_BIN}" "${create_root}"
+    check_geo_create cmake_geo_builder "${CMAKE_GEO_BUILDER_BIN}" "${create_root}"
+    diff -u \
+      "${create_root}/qmake_geo_builder/texture/victms.xml" \
+      "${create_root}/cmake_geo_builder/texture/victms.xml"
+    echo "geo builder create: qmake and CMake victms.xml matched."
   '
 
-echo "Builder CLI smoke passed: qmake and CMake builder argument handling matched."
+echo "Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched."

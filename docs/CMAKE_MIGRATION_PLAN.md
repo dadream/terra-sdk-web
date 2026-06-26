@@ -125,7 +125,7 @@ Validation adds SDK/unit tests plus viewer smoke and interaction baselines.
 
 Migrate terrain and texture builder tools after the libraries they use have CMake targets. Validate by rebuilding the 1k dataset, then running viewer verification against the rebuilt output.
 
-Current lightweight checkpoint: `build/verify_builder_cli_smoke.sh` runs the qmake and CMake `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder` binaries with no arguments, verifies their current exit codes and argument-error log markers, and writes logs under `viewer_verify_output/builders/`. This proves both build paths can launch the CLI tools and reach the same argument parsing branch, but it does not replace the later dataset rebuild validation.
+Current lightweight checkpoint: `build/verify_builder_cli_smoke.sh` runs the qmake and CMake `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder` binaries with no arguments, verifies their current exit codes and argument-error log markers, and then runs qmake/CMake `vic_geo_raster_quadtree_builder --create` into temporary output directories under `viewer_verify_output/builders/`. The generated `victms.xml` files must both contain the expected SRS/MIME markers and match exactly. This proves both build paths can launch the CLI tools, reach the same argument parsing branch, and generate the same lightweight Geo quadtree metadata, but it does not replace the later full dataset rebuild validation.
 
 Service modules may receive build-only CMake shadow targets in this phase when their library dependencies are already covered. A build-only shadow target proves that the module source can be compiled and linked by CMake, but it does not prove Apache deployment parity or replace the legacy service packaging path.
 
