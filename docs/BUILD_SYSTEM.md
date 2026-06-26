@@ -50,6 +50,7 @@ bash build/build_cmake.sh
 bash build/validate_cmake_artifacts_manifest.sh
 bash build/check_cmake_artifacts.sh
 bash build/verify_builder_cli_smoke.sh
+bash build/verify_builder_1k_rebuild.sh
 bash build/verify_cmake_migration.sh
 ```
 
@@ -59,6 +60,7 @@ What these commands do:
 - `build/validate_cmake_artifacts_manifest.sh` checks the machine-readable artifact manifest format.
 - `build/check_cmake_artifacts.sh` compares CMake archives and executables under `workspace_old/build/cmake/` with qmake-installed artifacts under `workspace_old/output/`.
 - `build/verify_builder_cli_smoke.sh` runs qmake and CMake builder binaries with no arguments, checks current argument-handling exit codes and log markers, then verifies `vic_geo_raster_quadtree_builder --create` generates matching `victms.xml` output.
+- `build/verify_builder_1k_rebuild.sh` rebuilds the 1k terrain and texture dataset into ignored output directories with qmake and CMake builders, then compares generated metadata and terrain artifact sizes.
 - `build/verify_cmake_migration.sh` runs the dual-build regression gate.
 
 The CMake build configures `CMAKE_INSTALL_PREFIX=/wksp/output` so install layout can match qmake later, but the current migration checks CMake build-tree artifacts. It does not replace the qmake-installed output.
@@ -165,7 +167,7 @@ Full CMake migration gate:
 bash build/verify_cmake_migration.sh
 ```
 
-The full gate runs CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction checks.
+The full gate runs CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction checks.
 
 ## Known Boundaries
 

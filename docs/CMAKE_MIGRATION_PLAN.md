@@ -125,7 +125,7 @@ Validation adds SDK/unit tests plus viewer smoke and interaction baselines.
 
 Migrate terrain and texture builder tools after the libraries they use have CMake targets. Validate by rebuilding the 1k dataset, then running viewer verification against the rebuilt output.
 
-Current lightweight checkpoint: `build/verify_builder_cli_smoke.sh` runs the qmake and CMake `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder` binaries with no arguments, verifies their current exit codes and argument-error log markers, and then runs qmake/CMake `vic_geo_raster_quadtree_builder --create` into temporary output directories under `viewer_verify_output/builders/`. The generated `victms.xml` files must both contain the expected SRS/MIME markers and match exactly. This proves both build paths can launch the CLI tools, reach the same argument parsing branch, and generate the same lightweight Geo quadtree metadata, but it does not replace the later full dataset rebuild validation.
+Current checkpoints: `build/verify_builder_cli_smoke.sh` runs the qmake and CMake `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder` binaries with no arguments, verifies their current exit codes and argument-error log markers, and then runs qmake/CMake `vic_geo_raster_quadtree_builder --create` into temporary output directories under `viewer_verify_output/builders/`. The generated `victms.xml` files must both contain the expected SRS/MIME markers and match exactly. `build/verify_builder_1k_rebuild.sh` then rebuilds the 1k terrain and texture dataset into ignored qmake/CMake output directories, compares generated metadata, and verifies matching terrain artifact sizes. This proves both build paths can launch the CLI tools, reach the same argument parsing branch, and generate equivalent 1k builder outputs. A later stronger gate should point viewer smoke/interaction directly at the rebuilt output before builder parity is considered complete.
 
 Service modules may receive build-only CMake shadow targets in this phase when their library dependencies are already covered. A build-only shadow target proves that the module source can be compiled and linked by CMake, but it does not prove Apache deployment parity or replace the legacy service packaging path.
 
@@ -142,7 +142,7 @@ cd terra-sdk-web
 bash build/verify_cmake_migration.sh
 ```
 
-The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
+The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
 
 ```bash
 RUN_CMAKE_BUILD=0 RUN_QMAKE_BUILD=0 RUN_VIEWER_INTERACTION=0 \
@@ -155,6 +155,7 @@ Equivalent individual commands are:
 bash build/build_cmake.sh
 bash build/check_cmake_artifacts.sh
 bash build/verify_builder_cli_smoke.sh
+bash build/verify_builder_1k_rebuild.sh
 VIEWER_TIMEOUT_SECONDS=25 bash build/verify_viewer_1k_smoke.sh
 VIEWER_BIN=/wksp/workspace_old/build/cmake/vic_cbdam_viewer \
   VIEWER_TIMEOUT_SECONDS=25 \
@@ -226,7 +227,7 @@ Only remove qmakeconfig after every active target has a CMake equivalent, qmake 
 | Additive base library target | `bash build/build_cmake.sh`, matching `ctest -R terra_sdk_base_.*_smoke`, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh` |
 | Additive core/CBDAM/Geo library target | `bash build/build_cmake.sh`, matching SDK/unit smoke test, `bash build/build.sh`, `bash build/check_cmake_artifacts.sh` |
 | SDK smoke test change | `bash build/build_cmake.sh`; before commit run `bash build/verify_cmake_migration.sh` and refresh `viewer_verify_output/cmake_migration_gate_latest.log` |
-| Terrain/texture builder | Builder CLI smoke; for data-path changes rebuild 1k dataset, then run viewer smoke and viewer interaction |
+| Terrain/texture builder | Builder CLI smoke, 1k builder rebuild; for viewer-facing data-path changes also run viewer smoke and interaction against rebuilt output |
 | Viewer/nav3d UI | CMake build, artifact parity, qmake viewer smoke, CMake viewer smoke with `VIEWER_BIN`, viewer interaction, manual GUI check |
 | Build-only service module | `bash build/build_cmake.sh`, `bash build/validate_cmake_artifacts_manifest.sh`, `bash build/check_cmake_artifacts.sh` |
 | Service deployment parity | Full build, service deploy/verify script |
@@ -259,6 +260,7 @@ bash build/verify_cmake_migration.sh > viewer_verify_output/cmake_migration_gate
 - `terra-sdk-web/build/validate_cmake_artifacts_manifest.sh`
 - `terra-sdk-web/build/check_cmake_artifacts.sh`
 - `terra-sdk-web/build/verify_builder_cli_smoke.sh`
+- `terra-sdk-web/build/verify_builder_1k_rebuild.sh`
 - `terra-sdk-web/build/verify_cmake_migration.sh`
 - `terra-sdk-web/build/verify_nav3d_1k_smoke.sh`
 - `terra-sdk-web/tests/base/sdk_base_math_xml_smoke.cpp`

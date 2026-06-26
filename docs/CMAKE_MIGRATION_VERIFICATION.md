@@ -35,6 +35,7 @@ The full gate runs:
 - `build/build.sh`
 - `build/check_cmake_artifacts.sh`
 - qmake/CMake builder CLI smoke verification through `build/verify_builder_cli_smoke.sh`, including no-argument handling and `vic_geo_raster_quadtree_builder --create` output parity
+- qmake/CMake 1k builder rebuild verification through `build/verify_builder_1k_rebuild.sh`
 - qmake `vic_cbdam_viewer` smoke verification
 - CMake `vic_cbdam_viewer` smoke verification
 - qmake `vic_ratman_nav3d` startup/data-load smoke verification
@@ -85,6 +86,7 @@ Common flags:
 - `RUN_QMAKE_BUILD=0`: reuse the existing qmake build output.
 - `RUN_ARTIFACT_CHECK=0`: skip artifact parity checks.
 - `RUN_BUILDER_CLI_SMOKE=0`: skip builder CLI argument-handling and create-output smoke checks.
+- `RUN_BUILDER_1K_REBUILD=0`: skip qmake/CMake 1k builder rebuild checks.
 - `RUN_VIEWER_SMOKE=0`: skip viewer smoke checks.
 - `RUN_NAV3D_SMOKE=0`: skip nav3d smoke checks.
 - `RUN_VIEWER_INTERACTION=0`: skip viewer interaction baseline checks.
@@ -118,6 +120,7 @@ CMake artifact registry matches manifest entries.
 CMake/qmake artifact parity check passed.
 OK cmake-only mod_victms.so
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
+1k builder rebuild verification passed.
 Smoke check passed: nav3d loaded terrain/texture.
 CMake migration verification gate passed.
 Executed steps:
@@ -161,6 +164,13 @@ terra-sdk-web/viewer_verify_output/builders/geo_create.*/cmake_geo_builder/textu
 ```
 
 Builder `.exit` files record the tested builder binary exit codes. Viewer/nav3d `.exit` files record the smoke script result, not necessarily the long-running GUI process exit code.
+
+Builder 1k rebuild outputs are written to ignored per-run directories:
+
+```text
+terra-sdk-web/viewer_verify_output/builders/1k_rebuild/run.*/qmake/
+terra-sdk-web/viewer_verify_output/builders/1k_rebuild/run.*/cmake/
+```
 
 ## Related Documents
 

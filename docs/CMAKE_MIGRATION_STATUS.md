@@ -18,6 +18,7 @@ Implemented:
 - Standalone artifact manifest validator: `build/validate_cmake_artifacts_manifest.sh`.
 - CMake/qmake artifact parity check: `build/check_cmake_artifacts.sh`, including manifest-to-registry drift detection for helper-generated artifacts.
 - Builder CLI smoke verification: `build/verify_builder_cli_smoke.sh`, covering qmake/CMake no-argument startup and argument-error markers for `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder`, plus qmake/CMake `vic_geo_raster_quadtree_builder --create` `victms.xml` output parity.
+- Builder 1k rebuild verification: `build/verify_builder_1k_rebuild.sh`, covering qmake/CMake rebuild of 1k terrain and texture outputs into ignored per-run directories, metadata comparison, and terrain artifact size parity.
 - Dual-build migration gate: `build/verify_cmake_migration.sh`.
 - Nav3D 1k smoke verification: `build/verify_nav3d_1k_smoke.sh`.
 - Nav3D smoke runtime template: `testdata/nav3d/1k/georatman/config.xml`.
@@ -47,7 +48,7 @@ terra-sdk-web/viewer_verify_output/cmake_migration_gate_latest.log
 
 This log must be refreshed after any change to CMake targets, SDK smoke tests, artifact manifests, viewer/nav3d verification, or service module outputs. The current SDK smoke set includes the base smoke tests, Geo tilemap/VICTMS/SRS/builder checks, VFS repository/local access checks, CBDAM repository behavior checks, and Ratman core utility/camera checks listed above.
 
-The current gate also includes builder CLI smoke checks. They freeze current no-argument argument-handling behavior for qmake and CMake builder binaries and verify the lightweight Geo quadtree create output, but they do not replace later dataset rebuild validation.
+The current gate also includes builder CLI smoke checks and a 1k builder rebuild check. They freeze current no-argument argument-handling behavior for qmake and CMake builder binaries, verify the lightweight Geo quadtree create output, and compare qmake/CMake regenerated 1k metadata and terrain artifact sizes. A future stronger builder gate should point viewer smoke/interaction directly at rebuilt outputs.
 
 This log was produced by redirecting the full gate output as described in `docs/CMAKE_MIGRATION_VERIFICATION.md`. The reusable review command in that document still uses `cmake_migration_gate_full.log`; either name is acceptable when the log contains the required pass markers.
 
@@ -76,6 +77,7 @@ CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
+1k builder rebuild verification passed.
 Smoke check passed: nav3d loaded terrain/texture.
 CMake migration verification gate passed.
 ```
