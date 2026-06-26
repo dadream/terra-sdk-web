@@ -183,6 +183,30 @@ if(TERRA_SDK_ENABLE_SDK_SMOKE_TESTS)
         message(STATUS "Configured additive SDK smoke test terra_sdk_geo_srs_smoke")
     endif()
 
+    if(NOT TARGET vic_core_vfs)
+        message(WARNING "vic_core_vfs dependency not available; skipping VFS SDK smoke tests")
+    else()
+        set(_terra_sdk_core_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/core")
+        add_executable(terra_sdk_vfs_repository_smoke
+            "${_terra_sdk_core_smoke_dir}/sdk_vfs_repository_smoke.cpp")
+        target_link_libraries(terra_sdk_vfs_repository_smoke
+            PRIVATE vic_core_vfs terra_sdk_project_options)
+        target_include_directories(terra_sdk_vfs_repository_smoke
+            PRIVATE
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/ratman/src"
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_vfs_repository_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_vfs_repository_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_vfs_repository_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_vfs_repository_smoke")
+    endif()
+
     if(NOT TARGET vic_core_cbdam_base)
         message(WARNING "vic_core_cbdam_base dependency not available; skipping CBDAM SDK smoke tests")
     else()
