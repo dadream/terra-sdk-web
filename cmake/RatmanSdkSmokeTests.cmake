@@ -345,6 +345,30 @@ if(TERRA_SDK_ENABLE_SDK_SMOKE_TESTS)
         message(STATUS "Configured additive SDK smoke test terra_sdk_cbdam_repository_smoke")
     endif()
 
+    if(NOT TARGET vic_core_ratman)
+        message(WARNING "vic_core_ratman dependency not available; skipping Ratman core SDK smoke tests")
+    else()
+        set(_terra_sdk_core_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/core")
+        add_executable(terra_sdk_ratman_core_smoke
+            "${_terra_sdk_core_smoke_dir}/sdk_ratman_core_smoke.cpp")
+        target_link_libraries(terra_sdk_ratman_core_smoke
+            PRIVATE vic_core_ratman terra_sdk_project_options)
+        target_include_directories(terra_sdk_ratman_core_smoke
+            PRIVATE
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/ratman/src"
+                "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_ratman_core_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_ratman_core_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_ratman_core_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_ratman_core_smoke")
+    endif()
+
     if(_terra_sdk_sdk_smoke_targets)
         set(_terra_sdk_sdk_smoke_commands)
         foreach(_terra_sdk_sdk_smoke_target IN LISTS _terra_sdk_sdk_smoke_targets)

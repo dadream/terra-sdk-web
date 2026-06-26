@@ -49,6 +49,7 @@ docker run --rm \
       terra_sdk_vfs_repository_smoke
       terra_sdk_cbdam_geo_smoke
       terra_sdk_cbdam_repository_smoke
+      terra_sdk_ratman_core_smoke
     )
     for expected_ctest in "${EXPECTED_CTESTS[@]}"; do
       if ! ctest -N -R "^${expected_ctest}$" | grep -Eq "Test #[0-9]+: ${expected_ctest}$"; then
