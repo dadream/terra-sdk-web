@@ -9,6 +9,10 @@
 
 namespace {
 
+bool almost_equal(double lhs, double rhs, double epsilon = 1e-9) {
+  return std::fabs(lhs - rhs) <= epsilon;
+}
+
 double quadratic_objective(void*, double* x) {
   const double dx = x[0] - 2.0;
   const double dy = x[1] + 1.0;
@@ -58,7 +62,11 @@ int check_math() {
 
 int check_xml() {
   std::istringstream input(
-      "<root version=\"7\"><child value=\"42\">99</child></root>");
+      "<root version=\"7\" origin=\"1.5 -2.25 3.75\" iv=\"1 2 3\" "
+      "fv=\"0.5 1.5 2.5\" dv=\"10.25 -3.5\">"
+      "<child value=\"42\" scale=\"2.5\">99</child>"
+      "<sibling flag=\"8\">3.25</sibling>"
+      "</root>");
   vic::xml::document doc;
   doc.parse(input);
   if (doc.error()) {
@@ -72,6 +80,36 @@ int check_xml() {
   if (root.attributei("version") != 7) {
     return fail("vic_xml integer attribute conversion failed");
   }
+  if (!root.has_attribute("origin") || root.has_attribute("missing")) {
+    return fail("vic_xml attribute presence check failed");
+  }
+  if (root.attribute("missing", "fallback") != "fallback" ||
+      root.attributei("missing_i", "17") != 17 ||
+      !almost_equal(root.attributed("missing_d", "4.5"), 4.5) ||
+      !almost_equal(root.attributef("missing_f", "1.25"), 1.25)) {
+    return fail("vic_xml default attribute conversion failed");
+  }
+
+  const vic::xml::node_iterator::point3d_t origin =
+      root.attributep("origin");
+  if (!almost_equal(origin.c[0], 1.5) ||
+      !almost_equal(origin.c[1], -2.25) ||
+      !almost_equal(origin.c[2], 3.75)) {
+    return fail("vic_xml point attribute conversion failed");
+  }
+
+  int iv[3] = {0, 0, 0};
+  float fv[3] = {0.0f, 0.0f, 0.0f};
+  double dv[2] = {0.0, 0.0};
+  root.attributeiv("iv", iv, 3);
+  root.attributefv("fv", fv, 3);
+  root.attributedv("dv", dv, 2);
+  if (iv[0] != 1 || iv[1] != 2 || iv[2] != 3 ||
+      !almost_equal(fv[0], 0.5) || !almost_equal(fv[1], 1.5) ||
+      !almost_equal(fv[2], 2.5) || !almost_equal(dv[0], 10.25) ||
+      !almost_equal(dv[1], -3.5)) {
+    return fail("vic_xml vector attribute conversion failed");
+  }
 
   vic::xml::node_iterator child = root.down();
   if (child.is_null() || child.tag() != "child") {
@@ -80,10 +118,45 @@ int check_xml() {
   if (child.attributei("value") != 42) {
     return fail("vic_xml child attribute conversion failed");
   }
+  if (!almost_equal(child.attributed("scale"), 2.5)) {
+    return fail("vic_xml child double attribute conversion failed");
+  }
 
   vic::xml::node_iterator text = child.down();
   if (text.is_null() || !text.is_text_node() || text.texti() != 99) {
     return fail("vic_xml text node conversion failed");
+  }
+
+  vic::xml::node_iterator sibling = child.next();
+  if (sibling.is_null() || sibling.tag() != "sibling" ||
+      sibling.attributei("flag") != 8) {
+    return fail("vic_xml sibling traversal failed");
+  }
+  if (sibling.up().is_null() || sibling.up().tag() != "root") {
+    return fail("vic_xml parent traversal failed");
+  }
+  if (sibling.down().is_null() ||
+      !almost_equal(sibling.down().textd(), 3.25)) {
+    return fail("vic_xml floating text conversion failed");
+  }
+  if (!doc.first_root("missing").is_null()) {
+    return fail("vic_xml missing root lookup failed");
+  }
+
+  child.attribute("missing");
+  if (!child.error() || child.error_msg().empty()) {
+    return fail("vic_xml missing attribute did not set node error");
+  }
+  child.clear_error();
+  if (child.error()) {
+    return fail("vic_xml node error reset failed");
+  }
+
+  std::istringstream invalid_input("<root><broken></root>");
+  vic::xml::document invalid_doc;
+  invalid_doc.parse(invalid_input);
+  if (!invalid_doc.error() || invalid_doc.error_msg().empty()) {
+    return fail("vic_xml invalid document did not report parse error");
   }
 
   return 0;
