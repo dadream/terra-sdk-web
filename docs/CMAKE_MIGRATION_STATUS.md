@@ -21,11 +21,11 @@ Implemented:
 - Nav3D 1k smoke verification: `build/verify_nav3d_1k_smoke.sh`.
 - Nav3D smoke runtime template: `testdata/nav3d/1k/georatman/config.xml`.
 - CMake-aware viewer verification through `VIEWER_BIN`.
-- Exact-name CTest registration checks in `build/build_cmake.sh` for the thirteen current SDK smoke tests.
+- Exact-name CTest registration checks in `build/build_cmake.sh` for the fourteen current SDK smoke tests.
 - Verification-only viewer window sizing in `ratman/apps/cbdam/viewer/`, including a GL framebuffer size guard before scripted actions.
 - qmakeconfig-to-CMake responsibility map: `docs/QMAKECONFIG_CMAKE_MAPPING.md`.
 - Ratman base SDK-readiness audit: `docs/RATMAN_BASE_SDK_READINESS.md`.
-- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage and quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, `terra_sdk_base_persistent_smoke` for Berkeley DB-backed persistent map behavior, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, `terra_sdk_geo_srs_smoke` for Geo SRS parsing, unit reporting, copy/reset behavior, and WGS84 coordinate transformations, `terra_sdk_geo_builder_smoke` for Geo builder path cleanup, quadtree naming, output driver selection, color remap identity, and identity reprojection behavior, `terra_sdk_vfs_repository_smoke` for VFS repository round-tripping and local file/repository access, `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout, and `terra_sdk_cbdam_geo_smoke` for CBDAM Geo external sampler and mosaic sampler behavior. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
+- CMake-only SDK smoke tests: `terra_sdk_base_math_xml_smoke` for high-readiness base modules, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage and quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, `terra_sdk_base_persistent_smoke` for Berkeley DB-backed persistent map behavior, `terra_sdk_base_mpi_smoke` for single-process MPI initialization/runtime metadata, `terra_sdk_geo_tilemap_smoke` for platform-neutral Geo/TMS tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, `terra_sdk_geo_srs_smoke` for Geo SRS parsing, unit reporting, copy/reset behavior, and WGS84 coordinate transformations, `terra_sdk_geo_builder_smoke` for Geo builder path cleanup, quadtree naming, output driver selection, color remap identity, and identity reprojection behavior, `terra_sdk_vfs_repository_smoke` for VFS repository round-tripping and local file/repository access, `terra_sdk_cbdam_repository_smoke` for CBDAM grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout, and `terra_sdk_cbdam_geo_smoke` for CBDAM Geo external sampler and mosaic sampler behavior. All are built and run by `terra_sdk_cmake_smoke` and registered with CTest.
 
 ## Validation Evidence
 
@@ -56,6 +56,7 @@ SDK smoke passed: vic_base_curlstream URL and local stream
 SDK smoke passed: vic_base_qxml database adapter
 SDK smoke passed: vic_base_fetcher lifecycle and text decode
 SDK smoke passed: vic_base_persistent map
+SDK smoke passed: vic_base_mpi single-process runtime
 SDK smoke passed: vic_core_geo_base tilemap_config
 SDK smoke passed: vic_core_geo_base VICTMS conventions
 SDK smoke passed: vic_core_geo_srs spatial_reference
@@ -63,7 +64,7 @@ SDK smoke passed: vic_core_geo_builder utility and transforms
 SDK smoke passed: vic_core_vfs repository and local VFS
 SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor
 SDK smoke passed: vic_core_cbdam_geo samplers
-100% tests passed, 0 tests failed out of 13
+100% tests passed, 0 tests failed out of 14
 CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
@@ -73,7 +74,7 @@ CMake migration verification gate passed.
 
 The latest run also produced passing qmake and CMake viewer interaction summaries with `1280x720` captures under `viewer_verify_output/1k/` and `viewer_verify_output/1k_cmake/`. Both summaries reported zero failed checks, and the qmake/CMake viewer and nav3d exit files contained `0`.
 
-The latest full gate log should contain all SDK smoke pass markers and the CTest summary for `terra_sdk_base_math_xml_smoke`, `terra_sdk_base_img_smoke`, `terra_sdk_base_curlstream_smoke`, `terra_sdk_base_qxml_smoke`, `terra_sdk_base_fetcher_smoke`, `terra_sdk_base_persistent_smoke`, `terra_sdk_geo_tilemap_smoke`, `terra_sdk_geo_victms_smoke`, `terra_sdk_geo_srs_smoke`, `terra_sdk_geo_builder_smoke`, `terra_sdk_vfs_repository_smoke`, `terra_sdk_cbdam_repository_smoke`, and `terra_sdk_cbdam_geo_smoke`, proving these SDK smoke tests are part of the migration gate and discoverable through the standard CTest entry.
+The latest full gate log should contain all SDK smoke pass markers and the CTest summary for `terra_sdk_base_math_xml_smoke`, `terra_sdk_base_img_smoke`, `terra_sdk_base_curlstream_smoke`, `terra_sdk_base_qxml_smoke`, `terra_sdk_base_fetcher_smoke`, `terra_sdk_base_persistent_smoke`, `terra_sdk_base_mpi_smoke`, `terra_sdk_geo_tilemap_smoke`, `terra_sdk_geo_victms_smoke`, `terra_sdk_geo_srs_smoke`, `terra_sdk_geo_builder_smoke`, `terra_sdk_vfs_repository_smoke`, `terra_sdk_cbdam_repository_smoke`, and `terra_sdk_cbdam_geo_smoke`, proving these SDK smoke tests are part of the migration gate and discoverable through the standard CTest entry.
 
 The gate currently covers:
 
@@ -91,7 +92,7 @@ The gate currently covers:
 - qmakeconfig is not removed yet.
 - Qt/OpenGL dependencies still exist in some non-final core targets where the current code requires them.
 - Service and Apache module CMake migration is not complete; only the first build-only `mod_victms.so` shadow target exists, without deployment parity.
-- SDK-level algorithm tests beyond base math/XML, selected `vic_base_img` image behavior, `vic_base_curlstream` URL/local stream behavior, `vic_base_qxml` database adapter behavior, `vic_base_fetcher` lifecycle/text decode behavior, `vic_base_persistent` map behavior, Geo tilemap metadata, VICTMS/TMS resource parsing, CBDAM grid diamond topology/state, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `delta_codec` root distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` ordering, coordinate transforms, repository metadata, `raw_image` storage/sampling, `byte_array_accessor` layout, and CBDAM Geo sampler behavior are still future work after the build-system baseline is stable.
+- SDK-level algorithm tests beyond base math/XML, selected `vic_base_img` image behavior, `vic_base_curlstream` URL/local stream behavior, `vic_base_qxml` database adapter behavior, `vic_base_fetcher` lifecycle/text decode behavior, `vic_base_persistent` map behavior, `vic_base_mpi` single-process runtime behavior, Geo tilemap metadata, VICTMS/TMS resource parsing, CBDAM grid diamond topology/state, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `delta_codec` root distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` ordering, coordinate transforms, repository metadata, `raw_image` storage/sampling, `byte_array_accessor` layout, and CBDAM Geo sampler behavior are still future work after the build-system baseline is stable.
 
 ## Next Steps
 

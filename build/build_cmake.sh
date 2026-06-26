@@ -40,6 +40,7 @@ docker run --rm \
       terra_sdk_base_qxml_smoke
       terra_sdk_base_fetcher_smoke
       terra_sdk_base_persistent_smoke
+      terra_sdk_base_mpi_smoke
       terra_sdk_geo_tilemap_smoke
       terra_sdk_geo_victms_smoke
       terra_sdk_geo_srs_smoke
