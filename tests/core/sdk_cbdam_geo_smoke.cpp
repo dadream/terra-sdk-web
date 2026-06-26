@@ -86,6 +86,12 @@ aabox_t make_box(double x0, double y0, double x1, double y1) {
   return aabox_t(sl::point2d(x0, y0), sl::point2d(x1, y1));
 }
 
+aabox_t make_empty_box() {
+  aabox_t result;
+  result.to_empty();
+  return result;
+}
+
 int check_external_height_sampler() {
   int32_t offset = 7;
   vic::geo::map_height_int32_external_sampler sampler(
@@ -221,6 +227,97 @@ int check_mosaic_sampler() {
   return 0;
 }
 
+int check_mosaic_sampler_empty_tile_handling() {
+  fake_tile_sampler empty_tile(make_empty_box(), 99, 0.125);
+  fake_tile_sampler tile(make_box(1.0, 2.0, 3.0, 4.0), 33, 0.5);
+
+  vic::geo::map_mosaic_sampler mosaic;
+  mosaic.set_verbose(false);
+  mosaic.insert(&empty_tile);
+  if (!mosaic.is_empty() || mosaic.tile_count() != 1 ||
+      mosaic.band_count() != 1) {
+    return fail("mosaic sampler empty-tile metadata changed");
+  }
+
+  int32_t sample[1] = {0};
+  if (mosaic.sample_in(sample, 2.0, 3.0)) {
+    return fail("mosaic sampler unexpectedly sampled an empty tile");
+  }
+  if (mosaic.stat_requested_sample_count() != 1 ||
+      mosaic.stat_loaded_sample_count() != 0 ||
+      empty_tile.stat_requested_sample_count() != 0) {
+    return fail("mosaic sampler empty-tile statistics changed");
+  }
+
+  mosaic.insert(&tile);
+  if (mosaic.is_empty() || mosaic.tile_count() != 2 ||
+      mosaic.band_count() != 1) {
+    return fail("mosaic sampler non-empty insert after empty tile changed");
+  }
+
+  const aabox_t bounds = mosaic.bounding_rectangle();
+  if (!near(bounds[0][0], 1.0, 1e-12) ||
+      !near(bounds[0][1], 2.0, 1e-12) ||
+      !near(bounds[1][0], 3.0, 1e-12) ||
+      !near(bounds[1][1], 4.0, 1e-12)) {
+    return fail("mosaic sampler empty tile affected bounding rectangle");
+  }
+  if (!mosaic.sample_in(sample, 2.0, 3.0) || sample[0] != 33) {
+    return fail("mosaic sampler non-empty sample after empty tile changed");
+  }
+
+  return 0;
+}
+
+int check_mosaic_sampler_overlap_priority() {
+  fake_tile_sampler first(make_box(0.0, 0.0, 10.0, 10.0), 101, 0.5);
+  fake_tile_sampler second(make_box(5.0, 0.0, 15.0, 10.0), 202, 0.125);
+
+  vic::geo::map_mosaic_sampler mosaic;
+  mosaic.set_verbose(false);
+  mosaic.insert(&first);
+  mosaic.insert(&second);
+
+  int32_t sample[1] = {0};
+  if (!mosaic.sample_in(sample, 7.0, 5.0) || sample[0] != 101) {
+    return fail("mosaic sampler overlapping tile priority changed");
+  }
+  if (first.stat_requested_sample_count() != 1 ||
+      second.stat_requested_sample_count() != 0 ||
+      mosaic.stat_requested_sample_count() != 1 ||
+      mosaic.stat_loaded_sample_count() != 1) {
+    return fail("mosaic sampler overlapping priority statistics changed");
+  }
+
+  if (!mosaic.sample_in(sample, 15.0, 5.0) || sample[0] != 202) {
+    return fail("mosaic sampler second overlapping tile sample changed");
+  }
+  if (first.stat_requested_sample_count() != 1 ||
+      second.stat_requested_sample_count() != 1 ||
+      mosaic.stat_requested_sample_count() != 2 ||
+      mosaic.stat_loaded_sample_count() != 2) {
+    return fail("mosaic sampler second tile statistics changed");
+  }
+
+  const double spacing = mosaic.minimum_sample_spacing(make_box(6.0, 1.0,
+                                                               8.0, 2.0));
+  if (!near(spacing, 0.125, 1e-12)) {
+    return fail("mosaic sampler overlapping spacing changed");
+  }
+
+  mosaic.stat_clear();
+  first.stat_clear();
+  second.stat_clear();
+  if (mosaic.stat_requested_sample_count() != 0 ||
+      mosaic.stat_loaded_sample_count() != 0 ||
+      first.stat_requested_sample_count() != 0 ||
+      second.stat_requested_sample_count() != 0) {
+    return fail("mosaic sampler stat_clear state changed");
+  }
+
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -233,8 +330,14 @@ int main() {
   if (int status = check_mosaic_sampler()) {
     return status;
   }
+  if (int status = check_mosaic_sampler_empty_tile_handling()) {
+    return status;
+  }
+  if (int status = check_mosaic_sampler_overlap_priority()) {
+    return status;
+  }
 
-  std::cout << "SDK smoke passed: vic_core_cbdam_geo samplers"
+  std::cout << "SDK smoke passed: vic_core_cbdam_geo samplers and mosaic priority"
             << std::endl;
   return 0;
 }
