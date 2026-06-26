@@ -34,6 +34,7 @@ The full gate runs:
 - CTest registration for the SDK smoke tests; `build/build_cmake.sh` fails if any expected test name is not discoverable
 - `build/build.sh`
 - `build/check_cmake_artifacts.sh`
+- qmake/CMake builder CLI smoke verification through `build/verify_builder_cli_smoke.sh`
 - qmake `vic_cbdam_viewer` smoke verification
 - CMake `vic_cbdam_viewer` smoke verification
 - qmake `vic_ratman_nav3d` startup/data-load smoke verification
@@ -83,6 +84,7 @@ Common flags:
 - `RUN_CMAKE_BUILD=0`: reuse the existing CMake build output.
 - `RUN_QMAKE_BUILD=0`: reuse the existing qmake build output.
 - `RUN_ARTIFACT_CHECK=0`: skip artifact parity checks.
+- `RUN_BUILDER_CLI_SMOKE=0`: skip builder CLI argument-handling smoke checks.
 - `RUN_VIEWER_SMOKE=0`: skip viewer smoke checks.
 - `RUN_NAV3D_SMOKE=0`: skip nav3d smoke checks.
 - `RUN_VIEWER_INTERACTION=0`: skip viewer interaction baseline checks.
@@ -115,6 +117,7 @@ SDK smoke passed: vic_core_ratman string utility and oriented position
 CMake artifact registry matches manifest entries.
 CMake/qmake artifact parity check passed.
 OK cmake-only mod_victms.so
+Builder CLI smoke passed: qmake and CMake builder argument handling matched.
 Smoke check passed: nav3d loaded terrain/texture.
 CMake migration verification gate passed.
 Executed steps:
@@ -142,7 +145,20 @@ terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.log
 terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.exit
 ```
 
-The `.exit` files record the smoke script result, not necessarily the long-running GUI process exit code.
+Builder CLI smoke outputs should include qmake and CMake logs plus exit-code files:
+
+```text
+terra-sdk-web/viewer_verify_output/builders/qmake_geo_builder.log
+terra-sdk-web/viewer_verify_output/builders/qmake_geo_builder.exit
+terra-sdk-web/viewer_verify_output/builders/cmake_geo_builder.log
+terra-sdk-web/viewer_verify_output/builders/cmake_geo_builder.exit
+terra-sdk-web/viewer_verify_output/builders/qmake_cbdam_mpi_builder.log
+terra-sdk-web/viewer_verify_output/builders/qmake_cbdam_mpi_builder.exit
+terra-sdk-web/viewer_verify_output/builders/cmake_cbdam_mpi_builder.log
+terra-sdk-web/viewer_verify_output/builders/cmake_cbdam_mpi_builder.exit
+```
+
+Builder `.exit` files record the tested builder binary exit codes. Viewer/nav3d `.exit` files record the smoke script result, not necessarily the long-running GUI process exit code.
 
 ## Related Documents
 

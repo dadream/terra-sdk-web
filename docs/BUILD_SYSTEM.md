@@ -49,6 +49,7 @@ Common commands from `terra-sdk-web/`:
 bash build/build_cmake.sh
 bash build/validate_cmake_artifacts_manifest.sh
 bash build/check_cmake_artifacts.sh
+bash build/verify_builder_cli_smoke.sh
 bash build/verify_cmake_migration.sh
 ```
 
@@ -57,6 +58,7 @@ What these commands do:
 - `build/build_cmake.sh` builds `spacelib/sl` first, then configures and builds the additive Ratman/CBDAM CMake targets inside `qt-dev-env`. It also runs the CMake-only SDK smoke targets for `vic_base_math`, `vic_base_xml`, `vic_base_img` image storage/quadtree processing, `vic_base_curlstream` URL/local stream behavior, `vic_base_qxml` Qt XML database behavior, `vic_base_fetcher` lifecycle/text decode behavior, `vic_base_persistent` Berkeley DB-backed map behavior, `vic_base_mpi` single-process runtime behavior, `vic_base_gl` font metric behavior, `vic_core_geo_base` tilemap metadata parsing, VICTMS tile naming, TMS TileMap resource parsing, `vic_core_geo_srs` spatial reference parsing/unit/coordinate transformation behavior, `vic_core_geo_builder` path/tile/transform utility behavior, `vic_core_vfs` repository/local access behavior, `vic_core_cbdam_base` grid diamond, triangulation, `reference_counted_cache`, `diamond_operator`, `color_rgb`, wavelet roundtrip, `grid_diamond_state`, `delta_codec`, `null_compressor`, `diamond_vertices`, `priority_diamond`, coordinate transform, repository metadata, `raw_image` storage/sampling, and `byte_array_accessor` layout checks, `vic_core_cbdam_geo` external sampler/mosaic sampler behavior, and `vic_core_ratman` string utility and camera-oriented position behavior, confirms the expected CTest registrations exist by exact name, then runs the same smoke tests through CTest.
 - `build/validate_cmake_artifacts_manifest.sh` checks the machine-readable artifact manifest format.
 - `build/check_cmake_artifacts.sh` compares CMake archives and executables under `workspace_old/build/cmake/` with qmake-installed artifacts under `workspace_old/output/`.
+- `build/verify_builder_cli_smoke.sh` runs qmake and CMake builder binaries with no arguments and checks that current argument-handling exit codes and log markers match.
 - `build/verify_cmake_migration.sh` runs the dual-build regression gate.
 
 The CMake build configures `CMAKE_INSTALL_PREFIX=/wksp/output` so install layout can match qmake later, but the current migration checks CMake build-tree artifacts. It does not replace the qmake-installed output.
@@ -163,7 +165,7 @@ Full CMake migration gate:
 bash build/verify_cmake_migration.sh
 ```
 
-The full gate runs CMake build, qmake build, artifact parity, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction checks.
+The full gate runs CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake viewer smoke, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction checks.
 
 ## Known Boundaries
 
