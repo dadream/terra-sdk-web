@@ -1,4 +1,6 @@
 #include <vic/geo/base/tilemap_config.hpp>
+#include <vic/geo/base/tms_root_resource.hpp>
+#include <vic/geo/base/tms_service_resource.hpp>
 #include <vic/geo/base/tms_tilemap_resource.hpp>
 #include <vic/geo/base/victms_conventions.hpp>
 #include <vic/xml/document.hpp>
@@ -142,6 +144,142 @@ int check_tms_tilemap_resource_parse() {
   return 0;
 }
 
+int check_tms_root_resource_parse_and_roundtrip() {
+  const std::string xml =
+      "<Services>"
+      "<TileMapService title=\"Primary TMS\" version=\"1.0.0\" "
+      "href=\"file:///srv/tms/1.0.0\"/>"
+      "<TileMapService title=\"Backup TMS\" version=\"1.1.0\" "
+      "href=\"https://example.invalid/tms\"/>"
+      "</Services>";
+
+  vic::geo::base::tms_root_resource root(xml);
+  if (!root.last_operation_success()) {
+    return fail("failed to parse TMS root resource: " +
+                root.last_error_message());
+  }
+  if (root.service_count() != 2 ||
+      root.service_title(0) != "Primary TMS" ||
+      root.service_version(0) != "1.0.0" ||
+      root.service_url(0) != "file:///srv/tms/1.0.0" ||
+      root.service_title(1) != "Backup TMS" ||
+      root.service_version(1) != "1.1.0" ||
+      root.service_url(1) != "https://example.invalid/tms") {
+    return fail("TMS root service list parsing changed");
+  }
+
+  vic::geo::base::tms_root_resource roundtrip(root.description());
+  if (!roundtrip.last_operation_success()) {
+    return fail("failed to parse TMS root generated description: " +
+                roundtrip.last_error_message());
+  }
+  if (roundtrip.service_count() != 2 ||
+      roundtrip.service_title(0) != root.service_title(0) ||
+      roundtrip.service_version(1) != root.service_version(1) ||
+      roundtrip.service_url(1) != root.service_url(1)) {
+    return fail("TMS root description roundtrip changed");
+  }
+
+  root.clear();
+  root.insert_service("Manual TMS", "2.0.0", "file:///manual");
+  if (root.service_count() != 1 ||
+      root.service_title(0) != "Manual TMS" ||
+      root.service_version(0) != "2.0.0" ||
+      root.service_url(0) != "file:///manual") {
+    return fail("TMS root manual insert changed");
+  }
+
+  return 0;
+}
+
+int check_tms_root_resource_validation() {
+  const std::string xml =
+      "<Services>"
+      "<TileMapService title=\"Broken TMS\" version=\"1.0.0\"/>"
+      "</Services>";
+
+  vic::geo::base::tms_root_resource root(xml);
+  if (root.last_operation_success() || root.service_count() != 0 ||
+      root.last_error_message().empty()) {
+    return fail("TMS root accepted service without href");
+  }
+
+  return 0;
+}
+
+int check_tms_service_resource_parse() {
+  const std::string xml =
+      "<TileMapService version=\"1.0.0\" services=\"file:///srv/tms\">"
+      "<Title>Local Tile Service</Title>"
+      "<Abstract>Terrain and texture layers</Abstract>"
+      "<TileMaps>"
+      "<TileMap title=\"Texture\" srs=\"EPSG:4326\" "
+      "profile=\"global-geodetic\" href=\"file:///srv/tms/texture\"/>"
+      "<TileMap title=\"Elevation\" srs=\"EPSG:3857\" "
+      "profile=\"global-mercator\" href=\"file:///srv/tms/elevation\"/>"
+      "</TileMaps>"
+      "</TileMapService>";
+
+  vic::geo::base::tms_service_resource service(xml);
+  if (!service.last_operation_success()) {
+    return fail("failed to parse TMS service resource: " +
+                service.last_error_message());
+  }
+  if (service.version() != "1.0.0" ||
+      service.root_url() != "file:///srv/tms" ||
+      service.title() != "Local Tile Service" ||
+      service.abstract() != "Terrain and texture layers") {
+    return fail("TMS service metadata parsing changed");
+  }
+  if (service.tilemap_count() != 2 ||
+      service.tilemap_title(0) != "Texture" ||
+      service.tilemap_srs(0) != "EPSG:4326" ||
+      service.tilemap_profile(0) != "global-geodetic" ||
+      service.tilemap_url(0) != "file:///srv/tms/texture" ||
+      service.tilemap_title(1) != "Elevation" ||
+      service.tilemap_srs(1) != "EPSG:3857" ||
+      service.tilemap_profile(1) != "global-mercator" ||
+      service.tilemap_url(1) != "file:///srv/tms/elevation") {
+    return fail("TMS service tilemap list parsing changed");
+  }
+
+  service.clear();
+  if (service.tilemap_count() != 0 ||
+      service.title() != "Tile Map Service" ||
+      service.abstract() != "Tile Map Service Default Abstract") {
+    return fail("TMS service clear defaults changed");
+  }
+  service.insert_tilemap("Manual", "EPSG:4326", "none", "file:///manual");
+  if (service.tilemap_count() != 1 ||
+      service.tilemap_title(0) != "Manual" ||
+      service.tilemap_srs(0) != "EPSG:4326" ||
+      service.tilemap_profile(0) != "none" ||
+      service.tilemap_url(0) != "file:///manual") {
+    return fail("TMS service manual insert changed");
+  }
+
+  return 0;
+}
+
+int check_tms_service_resource_validation() {
+  const std::string xml =
+      "<TileMapService version=\"1.0.0\" services=\"file:///srv/tms\">"
+      "<Title>Broken Service</Title>"
+      "<TileMaps>"
+      "<TileMap title=\"Broken\" srs=\"EPSG:4326\" "
+      "profile=\"global-geodetic\"/>"
+      "</TileMaps>"
+      "</TileMapService>";
+
+  vic::geo::base::tms_service_resource service(xml);
+  if (service.last_operation_success() || service.tilemap_count() != 0 ||
+      service.last_error_message().empty()) {
+    return fail("TMS service accepted tilemap without href");
+  }
+
+  return 0;
+}
+
 int check_victms_quad_filename() {
   using vic::geo::base::victms_conventions;
 
@@ -169,10 +307,22 @@ int main() {
   if (int status = check_tms_tilemap_resource_parse()) {
     return status;
   }
+  if (int status = check_tms_root_resource_parse_and_roundtrip()) {
+    return status;
+  }
+  if (int status = check_tms_root_resource_validation()) {
+    return status;
+  }
+  if (int status = check_tms_service_resource_parse()) {
+    return status;
+  }
+  if (int status = check_tms_service_resource_validation()) {
+    return status;
+  }
   if (int status = check_victms_quad_filename()) {
     return status;
   }
-  std::cout << "SDK smoke passed: vic_core_geo_base VICTMS conventions"
+  std::cout << "SDK smoke passed: vic_core_geo_base VICTMS and TMS resources"
             << std::endl;
   return 0;
 }

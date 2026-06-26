@@ -26,7 +26,7 @@ The full gate runs:
 
 - `build/build_cmake.sh`
 - SDK base smoke tests: `terra_sdk_base_math_xml_smoke` for `vic_base_math` and `vic_base_xml`, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage/quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, `terra_sdk_base_persistent_smoke` for Berkeley DB-backed persistent map behavior, `terra_sdk_base_mpi_smoke` for single-process MPI initialization/runtime metadata, and `terra_sdk_base_gl_smoke` for GL font metric behavior without creating a GL context
-- SDK Geo smoke tests: `terra_sdk_geo_tilemap_smoke` for `vic_core_geo_base` tilemap profile defaults, descriptions, and validation, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_geo_srs_smoke` for `vic_core_geo_srs` spatial reference parsing, unit reporting, and WGS84 coordinate transformations
+- SDK Geo smoke tests: `terra_sdk_geo_tilemap_smoke` for `vic_core_geo_base` tilemap profile defaults, descriptions, and validation, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS root/service/TileMap resource parsing, and `terra_sdk_geo_srs_smoke` for `vic_core_geo_srs` spatial reference parsing, unit reporting, and WGS84 coordinate transformations
 - SDK Geo builder smoke test: `terra_sdk_geo_builder_smoke` for `vic_core_geo_builder` path cleanup, quadtree naming, output driver selection, color remap identity, and identity reprojection behavior
 - SDK VFS smoke test: `terra_sdk_vfs_repository_smoke` for `vic_core_vfs` repository round-tripping, local file access, and local repository access
 - SDK CBDAM smoke tests: `terra_sdk_cbdam_repository_smoke` for `vic_core_cbdam_base` grid diamond topology, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `grid_diamond_state` flags/serialization, `delta_codec` root patch distribution, `null_compressor` patch serialization, `diamond_vertices` ray intersection, `priority_diamond` refinement/coarsening ordering, coordinate transforms, repository metadata round-tripping, `raw_image` tiled storage/sampling, and `byte_array_accessor` patch payload layout; `terra_sdk_cbdam_geo_smoke` for `vic_core_cbdam_geo` external height/RGB samplers and mosaic empty/overlap priority behavior
@@ -110,7 +110,7 @@ SDK smoke passed: vic_base_persistent map
 SDK smoke passed: vic_base_mpi single-process runtime
 SDK smoke passed: vic_base_gl font metrics
 SDK smoke passed: vic_core_geo_base tilemap_config
-SDK smoke passed: vic_core_geo_base VICTMS conventions
+SDK smoke passed: vic_core_geo_base VICTMS and TMS resources
 SDK smoke passed: vic_core_geo_srs spatial_reference
 SDK smoke passed: vic_core_geo_builder utility and transforms
 SDK smoke passed: vic_core_vfs repository and local VFS
