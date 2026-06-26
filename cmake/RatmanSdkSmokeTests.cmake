@@ -94,6 +94,28 @@ if(TERRA_SDK_ENABLE_SDK_SMOKE_TESTS)
         message(STATUS "Configured additive SDK smoke test terra_sdk_base_qxml_smoke")
     endif()
 
+    if(NOT TARGET vic_base_fetcher)
+        message(WARNING "vic_base_fetcher dependency not available; skipping base fetcher SDK smoke tests")
+    else()
+        set(_terra_sdk_base_smoke_dir "${CMAKE_CURRENT_SOURCE_DIR}/tests/base")
+        add_executable(terra_sdk_base_fetcher_smoke
+            "${_terra_sdk_base_smoke_dir}/sdk_base_fetcher_smoke.cpp")
+        target_link_libraries(terra_sdk_base_fetcher_smoke
+            PRIVATE vic_base_fetcher terra_sdk_project_options)
+        target_include_directories(terra_sdk_base_fetcher_smoke
+            PRIVATE "${TERRA_SDK_RATMAN_SOURCE_DIR}/base/src")
+
+        if(BUILD_TESTING)
+            add_test(NAME terra_sdk_base_fetcher_smoke
+                COMMAND "$<TARGET_FILE:terra_sdk_base_fetcher_smoke>"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+
+        list(APPEND _terra_sdk_sdk_smoke_targets
+            terra_sdk_base_fetcher_smoke)
+        message(STATUS "Configured additive SDK smoke test terra_sdk_base_fetcher_smoke")
+    endif()
+
     if(NOT TARGET vic_core_geo_base)
         message(WARNING "vic_core_geo_base dependency not available; skipping Geo SDK smoke tests")
     else()
