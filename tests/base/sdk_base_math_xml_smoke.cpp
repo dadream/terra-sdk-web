@@ -1,5 +1,6 @@
 #include <vic/math/SS.h>
 #include <vic/math/scalar_functor.hpp>
+#include <vic/math/scalar_functor_solver.hpp>
 #include <vic/xml/document.hpp>
 
 #include <cmath>
@@ -19,6 +20,8 @@ double quadratic_objective(void*, double* x) {
   return dx * dx + dy * dy;
 }
 
+int fail(const std::string& message);
+
 class sum_functor : public vic::math::scalar_functor<double, double> {
 public:
   sum_functor() : vic::math::scalar_functor<double, double>(2) {}
@@ -27,6 +30,40 @@ public:
     return x[0] + x[1];
   }
 };
+
+int check_scalar_functor_solver(sum_functor& fn) {
+  vic::math::scalar_functor_solver<double, double> solver;
+  if (solver.arg_dimension() != 0 || solver.step_count() != 0 ||
+      solver.max_step_count() != 1 || solver.objective_function() != 0) {
+    return fail("vic::math::scalar_functor_solver default state changed");
+  }
+
+  solver.set_objective_function(&fn);
+  const double args[2] = {5.0, -2.0};
+  if (solver.objective_function() != &fn || solver.arg_dimension() != 2 ||
+      !almost_equal(solver.fn(args), 3.0)) {
+    return fail("vic::math::scalar_functor_solver objective binding failed");
+  }
+
+  solver.set_max_step_count(2);
+  solver.restart();
+  if (solver.step_count() != 0 || !almost_equal(solver.best_value(), 0.0) ||
+      solver.stop_solving()) {
+    return fail("vic::math::scalar_functor_solver restart contract changed");
+  }
+
+  solver.solve_step();
+  if (solver.step_count() != 1 || solver.stop_solving()) {
+    return fail("vic::math::scalar_functor_solver single step changed");
+  }
+
+  solver.solve();
+  if (solver.step_count() != 3 || !solver.stop_solving()) {
+    return fail("vic::math::scalar_functor_solver solve stop contract changed");
+  }
+
+  return 0;
+}
 
 int fail(const std::string& message) {
   std::cerr << "SDK smoke failed: " << message << std::endl;
@@ -55,6 +92,10 @@ int check_math() {
   const double sum_args[2] = {3.0, 4.0};
   if (fn.arg_dimension() != 2 || std::fabs(fn(sum_args) - 7.0) > 1e-12) {
     return fail("vic::math::scalar_functor contract changed");
+  }
+
+  if (int status = check_scalar_functor_solver(fn)) {
+    return status;
   }
 
   return 0;
