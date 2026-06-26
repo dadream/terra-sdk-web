@@ -25,7 +25,7 @@ tail -n 80 viewer_verify_output/cmake_migration_gate_full.log
 The full gate runs:
 
 - `build/build_cmake.sh`
-- SDK base smoke tests: `terra_sdk_base_math_xml_smoke` for `vic_base_math` and `vic_base_xml`, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage/quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, and `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior
+- SDK base smoke tests: `terra_sdk_base_math_xml_smoke` for `vic_base_math` and `vic_base_xml`, `terra_sdk_base_img_smoke` for selected `vic_base_img` image storage/quadtree processing behavior, `terra_sdk_base_curlstream_smoke` for URL parsing and local stream adapter behavior, `terra_sdk_base_qxml_smoke` for Qt XML database adapter behavior, `terra_sdk_base_fetcher_smoke` for fetcher lifecycle and text decode behavior, and `terra_sdk_base_persistent_smoke` for Berkeley DB-backed persistent map behavior
 - SDK Geo smoke tests: `terra_sdk_geo_tilemap_smoke` for `vic_core_geo_base` tilemap metadata parsing, `terra_sdk_geo_victms_smoke` for VICTMS tile naming, TileMap description round-tripping, and TMS TileMap resource parsing, and `terra_sdk_geo_srs_smoke` for `vic_core_geo_srs` spatial reference parsing, unit reporting, and WGS84 coordinate transformations
 - SDK Geo builder smoke test: `terra_sdk_geo_builder_smoke` for `vic_core_geo_builder` path cleanup, quadtree naming, output driver selection, color remap identity, and identity reprojection behavior
 - SDK VFS smoke test: `terra_sdk_vfs_repository_smoke` for `vic_core_vfs` repository round-tripping, local file access, and local repository access
@@ -99,6 +99,7 @@ SDK smoke passed: vic_base_img gl_image and quadtree processor
 SDK smoke passed: vic_base_curlstream URL and local stream
 SDK smoke passed: vic_base_qxml database adapter
 SDK smoke passed: vic_base_fetcher lifecycle and text decode
+SDK smoke passed: vic_base_persistent map
 SDK smoke passed: vic_core_geo_base tilemap_config
 SDK smoke passed: vic_core_geo_base VICTMS conventions
 SDK smoke passed: vic_core_geo_srs spatial_reference
@@ -106,7 +107,7 @@ SDK smoke passed: vic_core_geo_builder utility and transforms
 SDK smoke passed: vic_core_vfs repository and local VFS
 SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor
 SDK smoke passed: vic_core_cbdam_geo samplers
-100% tests passed, 0 tests failed out of 12
+100% tests passed, 0 tests failed out of 13
 CMake artifact registry matches manifest entries.
 CMake/qmake artifact parity check passed.
 OK cmake-only mod_victms.so
