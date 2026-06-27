@@ -9,6 +9,7 @@
 #include <vic/cbdam/base/null_compressor.hpp>
 #include <vic/cbdam/base/priority_diamond.hpp>
 #include <vic/cbdam/base/raw_image.hpp>
+#include <vic/cbdam/base/ray.hpp>
 #include <vic/cbdam/base/reference_counted_cache.hpp>
 #include <vic/cbdam/base/repository_parameters.hpp>
 #include <vic/cbdam/base/triangulate.hpp>
@@ -532,6 +533,77 @@ int check_diamond_vertices_ray_intersection() {
   return 0;
 }
 
+int check_ray_intersections() {
+  cbdam::ray point_ray(cbdam::point3d_t(1.0, 2.0, 3.0),
+                       cbdam::vector3d_t(0.5, -1.0, 2.0),
+                       0.0,
+                       10.0);
+  if (!near_point(point_ray.point_at(2.0), 2.0, 0.0, 7.0)) {
+    return fail("ray point_at contract changed");
+  }
+
+  cbdam::ray triangle_ray(cbdam::point3d_t(0.25, 0.25, 1.0),
+                          cbdam::vector3d_t(0.0, 0.0, -1.0),
+                          0.0,
+                          10.0);
+  bool hit = false;
+  double t = 0.0;
+  double u = 0.0;
+  double v = 0.0;
+  cbdam::normald_t normal;
+  triangle_ray.closest_triangle_intersection(cbdam::point3d_t(0.0, 0.0, 0.0),
+                                             cbdam::point3d_t(1.0, 0.0, 0.0),
+                                             cbdam::point3d_t(0.0, 1.0, 0.0),
+                                             hit,
+                                             t,
+                                             u,
+                                             v,
+                                             &normal);
+  if (!hit || !near(t, 1.0) || !near(u, 0.25) || !near(v, 0.25) ||
+      !near(triangle_ray.t_far(), 1.0) || !near(std::fabs(normal[2]), 1.0)) {
+    return fail("ray triangle intersection contract changed");
+  }
+
+  cbdam::ray short_ray(cbdam::point3d_t(0.25, 0.25, 1.0),
+                       cbdam::vector3d_t(0.0, 0.0, -1.0),
+                       0.0,
+                       0.5);
+  short_ray.closest_triangle_intersection(cbdam::point3d_t(0.0, 0.0, 0.0),
+                                          cbdam::point3d_t(1.0, 0.0, 0.0),
+                                          cbdam::point3d_t(0.0, 1.0, 0.0),
+                                          hit,
+                                          t,
+                                          u,
+                                          v);
+  if (hit || !near(short_ray.t_far(), 0.5)) {
+    return fail("ray triangle distance rejection changed");
+  }
+
+  cbdam::ray sphere_ray(cbdam::point3d_t(0.0, 0.0, 0.0),
+                        cbdam::vector3d_t(1.0, 0.0, 0.0),
+                        0.0,
+                        10.0);
+  if (!sphere_ray.sphere_intersection(cbdam::point3d_t(5.0, 0.0, 0.0),
+                                      1.0,
+                                      t) ||
+      !near(t, 4.0)) {
+    return fail("ray sphere outside intersection changed");
+  }
+  if (!sphere_ray.sphere_intersection(cbdam::point3d_t(0.0, 0.0, 0.0),
+                                      2.0,
+                                      t) ||
+      !near(t, 2.0)) {
+    return fail("ray sphere inside intersection changed");
+  }
+  if (sphere_ray.sphere_intersection(cbdam::point3d_t(0.0, 3.0, 0.0),
+                                     1.0,
+                                     t)) {
+    return fail("ray sphere miss contract changed");
+  }
+
+  return 0;
+}
+
 int check_priority_diamond_ordering() {
   typedef std::pair<cbdam::priority_diamond, cbdam::grid_point_t> queue_item_t;
 
@@ -881,6 +953,9 @@ int main() {
   if (int status = check_diamond_vertices_ray_intersection()) {
     return status;
   }
+  if (int status = check_ray_intersections()) {
+    return status;
+  }
   if (int status = check_priority_diamond_ordering()) {
     return status;
   }
@@ -903,7 +978,7 @@ int main() {
     return status;
   }
   std::cout
-      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
+      << "SDK smoke passed: vic_core_cbdam_base grid diamonds, triangulation, reference_counted_cache, diamond_operator, color_rgb, wavelet_roundtrip, grid_diamond_state, delta_codec, null_compressor, diamond_vertices, ray intersections, priority_diamond, coordinate transforms, repository_parameters, raw_image, and byte_array_accessor"
       << std::endl;
   return 0;
 }
