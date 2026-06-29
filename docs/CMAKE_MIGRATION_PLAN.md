@@ -43,6 +43,7 @@ A phase is considered implemented only when all of the following are true:
 - The target is listed in `build/cmake_artifacts.tsv` as `qmake` parity or explicitly `cmake-only`.
 - The helper-generated CMake artifact registry matches the hand-authored artifact manifest.
 - `build/check_cmake_artifacts.sh` covers the artifact or documents why parity is not yet meaningful.
+- build/check_cmake_install_artifacts.sh covers staged install output layout for manifest-listed artifacts.
 - The required regression command for that phase has passed and the evidence is recorded in `docs/CMAKE_MIGRATION_STATUS.md`.
 
 The current checkpoint is a vertical validation slice across helpers, base/core libraries, selected apps, and one service module. It proves the migration machinery and gate, but it does not mean later phases are complete or that qmake/qmakeconfig can be removed. Future work should continue in dependency order from the lowest affected layer upward.
@@ -85,6 +86,7 @@ Initial implementation checkpoint:
 - `build/cmake_artifacts.tsv` is the machine-readable artifact manifest. Each additive target must be represented there as qmake-parity or CMake-only before it can be considered covered by migration verification.
 - `build/validate_cmake_artifacts_manifest.sh` validates the manifest contract independently of build outputs.
 - `build/check_cmake_artifacts.sh` reads the artifact manifest and verifies that each additive CMake archive or executable has a matching qmake-installed artifact in `workspace_old/output`, or is explicitly marked as CMake-only.
+- build/check_cmake_install_artifacts.sh runs cmake --install into viewer_verify_output/cmake_install_stage and verifies install-tree artifacts against the manifest without replacing qmake output.
 - `build/build_cmake.sh` now builds `spacelib/sl` first inside the same Docker image and passes the resulting `libsl.a` and headers into the migration CMake configure step. This removes the hidden dependency on a previous qmake/full-build run while leaving the qmake build unchanged.
 - `docs/QMAKECONFIG_CMAKE_MAPPING.md` records the Phase 1 responsibility map from qmakeconfig files to additive CMake modules and identifies historical optional dependencies that are not yet part of the active migration slice.
 
@@ -142,7 +144,7 @@ cd terra-sdk-web
 bash build/verify_cmake_migration.sh
 ```
 
-The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke against rebuilt builder outputs, qmake/CMake viewer smoke against the original 1k dataset, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
+The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, staged CMake install parity, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke against rebuilt builder outputs, qmake/CMake viewer smoke against the original 1k dataset, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
 
 ```bash
 RUN_CMAKE_BUILD=0 RUN_QMAKE_BUILD=0 RUN_VIEWER_INTERACTION=0 \
@@ -154,6 +156,7 @@ Equivalent individual commands are:
 ```bash
 bash build/build_cmake.sh
 bash build/check_cmake_artifacts.sh
+bash build/check_cmake_install_artifacts.sh
 bash build/verify_builder_cli_smoke.sh
 bash build/verify_builder_1k_rebuild.sh
 bash build/verify_builder_1k_rebuild_viewer_smoke.sh
@@ -213,7 +216,7 @@ Only remove qmakeconfig after every active target has a CMake equivalent, qmake 
 - Target names use repository and module prefixes, for example `vic_base_math`, `vic_core_ratman`, `vic_core_cbdam_base`, `vic_app_cbdam_viewer`.
 - Shared helper modules live under `terra-sdk-web/cmake/` until a final repository layout is approved.
 - Build output stays under `terra-sdk-web/workspace_old/build/cmake`.
-- Install layout is configured to match `terra-sdk-web/workspace_old/output`, but the current additive gate checks build-tree artifacts and does not replace qmake-installed output.
+- Install layout is configured to match terra-sdk-web/workspace_old/output. The additive gate checks both build-tree artifacts and a staged CMake install under viewer_verify_output/cmake_install_stage without replacing qmake-installed output.
 - CMake must support configuration inside the existing Docker image before any dependency is considered mandatory.
 - `build/build_cmake.sh` is the canonical migration entry while the Docker image keeps its current CMake version.
 
@@ -260,6 +263,7 @@ bash build/verify_cmake_migration.sh > viewer_verify_output/cmake_migration_gate
 - `terra-sdk-web/build/cmake_artifacts.tsv`
 - `terra-sdk-web/build/validate_cmake_artifacts_manifest.sh`
 - `terra-sdk-web/build/check_cmake_artifacts.sh`
+- terra-sdk-web/build/check_cmake_install_artifacts.sh
 - `terra-sdk-web/build/verify_builder_cli_smoke.sh`
 - `terra-sdk-web/build/verify_builder_1k_rebuild.sh`
 - `terra-sdk-web/build/verify_builder_1k_rebuild_viewer_smoke.sh`

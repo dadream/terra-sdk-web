@@ -2,7 +2,7 @@
 
 ## Current Checkpoint
 
-Status date: 2026-06-26.
+Status date: 2026-06-29.
 
 The current checkpoint implements the first additive CMake migration slice while keeping the Docker environment and qmake build path intact. It is a validated vertical slice, not the final removal of qmake or qmakeconfig.
 
@@ -17,6 +17,7 @@ Implemented:
 - Helper-generated CMake artifact registry: `workspace_old/build/cmake/terra_sdk_cmake_artifacts.tsv`.
 - Standalone artifact manifest validator: `build/validate_cmake_artifacts_manifest.sh`.
 - CMake/qmake artifact parity check: `build/check_cmake_artifacts.sh`, including manifest-to-registry drift detection for helper-generated artifacts.
+- Staged CMake install artifact parity check: build/check_cmake_install_artifacts.sh runs cmake --install into viewer_verify_output/cmake_install_stage/ and verifies install-tree artifact names, locations, and executable bits without overwriting qmake output.
 - Builder CLI smoke verification: `build/verify_builder_cli_smoke.sh`, covering qmake/CMake no-argument startup and argument-error markers for `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder`, plus qmake/CMake `vic_geo_raster_quadtree_builder --create` `victms.xml` output parity.
 - Builder 1k rebuild verification: `build/verify_builder_1k_rebuild.sh`, covering qmake/CMake rebuild of 1k terrain and texture outputs into ignored per-run directories, metadata comparison, and terrain artifact size parity.
 - Builder rebuild viewer smoke verification: `build/verify_builder_1k_rebuild_viewer_smoke.sh`, covering qmake/CMake viewer loading of freshly rebuilt qmake/CMake 1k terrain and texture outputs.
@@ -77,6 +78,7 @@ SDK smoke passed: vic_core_ratman string utility and oriented position
 CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
+Staged CMake install artifact parity check passed.
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
 1k builder rebuild verification passed.
 Builder rebuild viewer smoke passed: qmake and CMake viewer loaded rebuilt outputs.
@@ -93,6 +95,7 @@ The gate currently covers:
 - CMake build.
 - qmake build.
 - Manifest validation and CMake/qmake library and executable artifact parity from `build/cmake_artifacts.tsv`.
+- Staged CMake install artifact parity from build/cmake_artifacts.tsv, installed into ignored verification output rather than workspace_old/output.
 - qmake and CMake builder CLI smoke checks.
 - qmake and CMake 1k builder rebuild checks.
 - qmake and CMake viewer smoke checks against rebuilt builder outputs.

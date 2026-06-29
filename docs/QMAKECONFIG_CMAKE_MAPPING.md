@@ -11,7 +11,7 @@ Covered here:
 - default compiler, feature, and output layout settings;
 - dependency discovery for libraries used by the current CMake migration slice;
 - reusable library, executable, and module target helpers;
-- artifact parity checks between CMake build-tree outputs and qmake-installed outputs.
+- artifact parity checks for CMake build-tree outputs and staged CMake install outputs against qmake-installed outputs.
 
 Not covered yet:
 
@@ -33,7 +33,7 @@ Not covered yet:
 | `xvic_db4.pri` | Berkeley DB C/C++ libraries | `terra_sdk_db4` | covered |
 | `xvic_glew.pri` and OpenGL usage in projects | GLEW/OpenGL/GLU link flags | `terra_sdk_glew`, `terra_sdk_opengl`, `terra_sdk_glu` | covered for viewer/nav3d/current rendering targets |
 | Qt usage through qmake projects | Qt Core, Widgets, OpenGL, XML, Network, PrintSupport | `terra_sdk_qt_*` interface targets | covered for current targets; not final SDK shape |
-| qmake library/app boilerplate | source lists, include roots, install destinations, output names | `cmake/TargetHelpers.cmake` and `cmake/Ratman*Targets.cmake` | covered for manifest-listed targets |
+| qmake library/app boilerplate | source lists, include roots, install destinations, output names | `cmake/TargetHelpers.cmake` and `cmake/Ratman*Targets.cmake` | covered for manifest-listed targets and staged install layout |
 | Apache module Makefile/qmake-adjacent behavior | module output naming and Apache/APR/APU headers | `terra_sdk_apxs`, `terra_sdk_add_module`, `vic_service_mod_victms` | build-only shadow coverage |
 
 ## Historical Optional Dependencies
@@ -58,6 +58,7 @@ bash build/build_cmake.sh
 bash build/build.sh
 bash build/validate_cmake_artifacts_manifest.sh
 bash build/check_cmake_artifacts.sh
+bash build/check_cmake_install_artifacts.sh
 ```
 
 The broader current checkpoint is validated by:
@@ -73,6 +74,6 @@ bash build/verify_cmake_migration.sh
 
 - every active qmake-built target has a CMake equivalent or is explicitly retired;
 - release packaging and downstream projects no longer include qmakeconfig files;
-- qmake/CMake artifact parity has been reviewed for all active outputs;
+- qmake/CMake build-tree and staged install artifact parity has been reviewed for all active outputs;
 - SDK-level tests cover platform-independent core behavior;
 - viewer/nav3d/service regression gates still pass from CMake-built artifacts.
