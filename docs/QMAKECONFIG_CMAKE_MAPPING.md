@@ -11,7 +11,8 @@ Covered here:
 - default compiler, feature, and output layout settings;
 - dependency discovery for libraries used by the current CMake migration slice;
 - reusable library, executable, and module target helpers;
-- artifact parity checks for CMake build-tree outputs and staged CMake install outputs against qmake-installed outputs.
+- artifact parity checks for CMake build-tree outputs and staged CMake install outputs against qmake-installed outputs;
+- targeted runtime smoke for the current CMake service module.
 
 Not covered yet:
 
@@ -34,7 +35,7 @@ Not covered yet:
 | `xvic_glew.pri` and OpenGL usage in projects | GLEW/OpenGL/GLU link flags | `terra_sdk_glew`, `terra_sdk_opengl`, `terra_sdk_glu` | covered for viewer/nav3d/current rendering targets |
 | Qt usage through qmake projects | Qt Core, Widgets, OpenGL, XML, Network, PrintSupport | `terra_sdk_qt_*` interface targets | covered for current targets; not final SDK shape |
 | qmake library/app boilerplate | source lists, include roots, install destinations, output names | `cmake/TargetHelpers.cmake` and `cmake/Ratman*Targets.cmake` | covered for manifest-listed targets and staged install layout |
-| Apache module Makefile/qmake-adjacent behavior | module output naming and Apache/APR/APU headers | `terra_sdk_apxs`, `terra_sdk_add_module`, `vic_service_mod_victms` | build-only shadow coverage |
+| Apache module Makefile/qmake-adjacent behavior | module output naming and Apache/APR/APU headers | `terra_sdk_apxs`, `terra_sdk_add_module`, `vic_service_mod_victms` | build plus minimal Apache runtime smoke for `mod_victms` |
 
 ## Historical Optional Dependencies
 
@@ -59,6 +60,7 @@ bash build/build.sh
 bash build/validate_cmake_artifacts_manifest.sh
 bash build/check_cmake_artifacts.sh
 bash build/check_cmake_install_artifacts.sh
+bash build/verify_service_victms_cmake_smoke.sh
 ```
 
 The broader current checkpoint is validated by:

@@ -12,6 +12,7 @@ Implemented:
 - CMake helper modules under `terra-sdk-web/cmake/` for compiler options, dependency discovery, install layout, target helpers, Ratman base targets, Ratman core targets, and app targets.
 - APXS/Apache header discovery and a CMake module helper are present for service/module migration.
 - First Apache module shadow target: `vic_service_mod_victms`, producing `workspace_old/build/cmake/mod_victms.so`.
+- CMake `mod_victms` runtime smoke verification: `build/verify_service_victms_cmake_smoke.sh`, which loads the CMake-built module into Apache inside `qt-dev-env` and verifies root, service, and TileMap metadata endpoints.
 - Docker CMake build entry: `build/build_cmake.sh`.
 - Machine-readable artifact manifest: `build/cmake_artifacts.tsv`.
 - Helper-generated CMake artifact registry: `workspace_old/build/cmake/terra_sdk_cmake_artifacts.tsv`.
@@ -79,6 +80,7 @@ CMake artifact registry matches manifest entries.
 OK cmake-only mod_victms.so
 CMake/qmake artifact parity check passed.
 Staged CMake install artifact parity check passed.
+CMake mod_victms service smoke passed.
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
 1k builder rebuild verification passed.
 Builder rebuild viewer smoke passed: qmake and CMake viewer loaded rebuilt outputs.
@@ -96,6 +98,7 @@ The gate currently covers:
 - qmake build.
 - Manifest validation and CMake/qmake library and executable artifact parity from `build/cmake_artifacts.tsv`.
 - Staged CMake install artifact parity from build/cmake_artifacts.tsv, installed into ignored verification output rather than workspace_old/output.
+- CMake `mod_victms` Apache runtime smoke from the CMake-built module.
 - qmake and CMake builder CLI smoke checks.
 - qmake and CMake 1k builder rebuild checks.
 - qmake and CMake viewer smoke checks against rebuilt builder outputs.
@@ -109,7 +112,7 @@ The gate currently covers:
 - CMake targets are additive and mirror the current layout; source directory moves are intentionally deferred.
 - qmakeconfig is not removed yet.
 - Qt/OpenGL dependencies still exist in some non-final core targets where the current code requires them.
-- Service and Apache module CMake migration is not complete; only the first build-only `mod_victms.so` shadow target exists, without deployment parity.
+- Service and Apache module CMake migration is not complete; `mod_victms.so` has build and minimal Apache runtime smoke coverage, but full `deploy/server` packaging, `mod_vicrepo` parity, tile image serving, and release deployment remain future work.
 - SDK-level algorithm tests beyond base math/XML, selected `vic_base_img` image behavior, `vic_base_curlstream` URL/local stream behavior, `vic_base_qxml` database adapter behavior, `vic_base_fetcher` lifecycle/text decode behavior, `vic_base_persistent` map behavior, `vic_base_mpi` single-process runtime behavior, `vic_base_gl` font metrics, additional Geo tilemap/service metadata edge cases, VICTMS/TMS resource parsing, CBDAM grid diamond topology/state, simple polygon triangulation, `reference_counted_cache` lifecycle, `diamond_operator` rounding helpers and wavelet roundtrip, `color_rgb` arithmetic, `delta_codec` root distribution, `null_compressor` patch serialization, `diamond_vertices` patch ray intersection, `ray` primitive intersections, `priority_diamond` ordering, coordinate transforms, repository metadata, `raw_image` storage/sampling, `byte_array_accessor` layout, CBDAM Geo sampler behavior, and Ratman core string/camera behavior are still future work after the build-system baseline is stable.
 
 ## Next Steps

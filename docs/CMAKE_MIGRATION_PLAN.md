@@ -43,7 +43,8 @@ A phase is considered implemented only when all of the following are true:
 - The target is listed in `build/cmake_artifacts.tsv` as `qmake` parity or explicitly `cmake-only`.
 - The helper-generated CMake artifact registry matches the hand-authored artifact manifest.
 - `build/check_cmake_artifacts.sh` covers the artifact or documents why parity is not yet meaningful.
-- build/check_cmake_install_artifacts.sh covers staged install output layout for manifest-listed artifacts.
+- `build/check_cmake_install_artifacts.sh` covers staged install output layout for manifest-listed artifacts.
+- Service/module CMake targets have a targeted runtime smoke when Apache/runtime behavior is in the current phase scope.
 - The required regression command for that phase has passed and the evidence is recorded in `docs/CMAKE_MIGRATION_STATUS.md`.
 
 The current checkpoint is a vertical validation slice across helpers, base/core libraries, selected apps, and one service module. It proves the migration machinery and gate, but it does not mean later phases are complete or that qmake/qmakeconfig can be removed. Future work should continue in dependency order from the lowest affected layer upward.
@@ -123,13 +124,13 @@ Migrate VFS, Geo, terrain, texture, CBDAM, and Ratman core libraries in dependen
 
 Validation adds SDK/unit tests plus viewer smoke and interaction baselines.
 
-### Phase 5: CMake Builder CLI Applications and Build-Only Service Modules
+### Phase 5: CMake Builder CLI Applications and First Service Runtime Smoke
 
 Migrate terrain and texture builder tools after the libraries they use have CMake targets. Validate by rebuilding the 1k dataset, then running viewer verification against the rebuilt output.
 
 Current checkpoints: `build/verify_builder_cli_smoke.sh` runs the qmake and CMake `vic_geo_raster_quadtree_builder` and `vic_cbdam_mpi_builder` binaries with no arguments, verifies their current exit codes and argument-error log markers, and then runs qmake/CMake `vic_geo_raster_quadtree_builder --create` into temporary output directories under `viewer_verify_output/builders/`. The generated `victms.xml` files must both contain the expected SRS/MIME markers and match exactly. `build/verify_builder_1k_rebuild.sh` then rebuilds the 1k terrain and texture dataset into ignored qmake/CMake output directories, compares generated metadata, and verifies matching terrain artifact sizes. `build/verify_builder_1k_rebuild_viewer_smoke.sh` extends that check by running qmake and CMake viewer smoke directly against the rebuilt terrain and texture outputs. This proves both build paths can launch the CLI tools, reach the same argument parsing branch, generate equivalent 1k builder outputs, and feed those outputs back into the current viewer business path.
 
-Service modules may receive build-only CMake shadow targets in this phase when their library dependencies are already covered. A build-only shadow target proves that the module source can be compiled and linked by CMake, but it does not prove Apache deployment parity or replace the legacy service packaging path.
+Service modules may first receive CMake shadow targets in this phase when their library dependencies are already covered. For `mod_victms`, the current checkpoint also runs a minimal Apache runtime smoke through `build/verify_service_victms_cmake_smoke.sh`. This validates that the CMake-built module can load in the Docker image and serve root/service/tilemap metadata from a temporary config, but it still does not replace full `deploy/server` packaging or `mod_vicrepo` parity.
 
 ### Phase 6: CMake Qt Viewer Applications
 
@@ -144,7 +145,7 @@ cd terra-sdk-web
 bash build/verify_cmake_migration.sh
 ```
 
-The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, staged CMake install parity, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke against rebuilt builder outputs, qmake/CMake viewer smoke against the original 1k dataset, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
+The wrapper runs the current full migration gate: CMake build, qmake build, artifact parity, staged CMake install parity, CMake `mod_victms` service runtime smoke, qmake/CMake builder CLI smoke, qmake/CMake 1k builder rebuild, qmake/CMake viewer smoke against rebuilt builder outputs, qmake/CMake viewer smoke against the original 1k dataset, qmake/CMake nav3d smoke, and qmake/CMake viewer interaction baseline. For targeted iteration, individual steps can be disabled:
 
 ```bash
 RUN_CMAKE_BUILD=0 RUN_QMAKE_BUILD=0 RUN_VIEWER_INTERACTION=0 \
@@ -157,6 +158,7 @@ Equivalent individual commands are:
 bash build/build_cmake.sh
 bash build/check_cmake_artifacts.sh
 bash build/check_cmake_install_artifacts.sh
+bash build/verify_service_victms_cmake_smoke.sh
 bash build/verify_builder_cli_smoke.sh
 bash build/verify_builder_1k_rebuild.sh
 bash build/verify_builder_1k_rebuild_viewer_smoke.sh
@@ -189,21 +191,31 @@ Initial implementation checkpoint:
 - `cmake/RatmanServiceTargets.cmake` adds the first additive service/module target, `vic_service_mod_victms`, which builds `apache_mod_victms/mod_victms.cpp` as `mod_victms.so`.
 - The target links existing CMake `vic_base_xml` and `vic_core_geo_base` libraries instead of using the legacy Makefile's copied standalone source layout.
 - `build/check_cmake_artifacts.sh` treats `mod_victms.so` as a CMake-only shadow module artifact. It verifies that the module builds, but does not claim qmake install parity because the legacy module is not part of the qmake install tree.
+- `build/verify_service_victms_cmake_smoke.sh` loads the CMake-built `mod_victms.so` into Apache inside `qt-dev-env` and verifies root, service, and TileMap metadata endpoints from a temporary config.
 
-Validation:
+Current minimal runtime validation:
+
+```bash
+cd terra-sdk-web
+bash build/verify_service_victms_cmake_smoke.sh
+```
+
+Full service deployment parity remains future work and should continue to use the existing deployment verifier once the deploy image/config path is migrated:
 
 ```bash
 cd terra-sdk-web
 bash deploy/verify_server.sh localhost 8080
 ```
 
-Before service deployment parity exists, the required regression is:
+Before full service deployment parity exists, the required regression is:
 
 ```bash
 cd terra-sdk-web
 bash build/build_cmake.sh
 bash build/validate_cmake_artifacts_manifest.sh
 bash build/check_cmake_artifacts.sh
+bash build/check_cmake_install_artifacts.sh
+bash build/verify_service_victms_cmake_smoke.sh
 bash build/build.sh
 ```
 

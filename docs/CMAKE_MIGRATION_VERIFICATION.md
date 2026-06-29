@@ -35,6 +35,7 @@ The full gate runs:
 - `build/build.sh`
 - `build/check_cmake_artifacts.sh`
 - build/check_cmake_install_artifacts.sh
+- CMake `mod_victms` Apache runtime smoke verification through `build/verify_service_victms_cmake_smoke.sh`
 - qmake/CMake builder CLI smoke verification through `build/verify_builder_cli_smoke.sh`, including no-argument handling and `vic_geo_raster_quadtree_builder --create` output parity
 - qmake/CMake 1k builder rebuild verification through `build/verify_builder_1k_rebuild.sh`
 - qmake/CMake viewer smoke verification against freshly rebuilt builder outputs through `build/verify_builder_1k_rebuild_viewer_smoke.sh`
@@ -45,7 +46,7 @@ The full gate runs:
 - qmake viewer interaction baseline verification
 - CMake viewer interaction baseline verification
 
-The CMake configure phase should also report APXS and Apache header discovery when the Docker image provides them. The CMake build now includes the build-only `vic_service_mod_victms` shadow target, and `build/check_cmake_artifacts.sh` verifies the resulting CMake-only `mod_victms.so` artifact. The staged install check then verifies that CMake install rules place manifest-listed artifacts under the expected output layout without writing into workspace_old/output.
+The CMake configure phase should also report APXS and Apache header discovery when the Docker image provides them. The CMake build now includes the `vic_service_mod_victms` shadow target, `build/check_cmake_artifacts.sh` verifies the resulting CMake-only `mod_victms.so` artifact, and `build/verify_service_victms_cmake_smoke.sh` verifies that Apache can load the CMake-built module and serve root/service/tilemap metadata. The staged install check verifies that CMake install rules place manifest-listed artifacts under the expected output layout without writing into workspace_old/output.
 
 Artifact checks are driven by:
 
@@ -87,7 +88,8 @@ Common flags:
 - `RUN_CMAKE_BUILD=0`: reuse the existing CMake build output.
 - `RUN_QMAKE_BUILD=0`: reuse the existing qmake build output.
 - `RUN_ARTIFACT_CHECK=0`: skip artifact parity checks.
-- RUN_CMAKE_INSTALL_CHECK=0: skip staged CMake install artifact parity checks.
+- `RUN_CMAKE_INSTALL_CHECK=0`: skip staged CMake install artifact parity checks.
+- `RUN_SERVICE_VICTMS_SMOKE=0`: skip the CMake `mod_victms` Apache runtime smoke check.
 - `RUN_BUILDER_CLI_SMOKE=0`: skip builder CLI argument-handling and create-output smoke checks.
 - `RUN_BUILDER_1K_REBUILD=0`: skip qmake/CMake 1k builder rebuild checks.
 - `RUN_BUILDER_REBUILD_VIEWER_SMOKE=0`: skip viewer smoke checks against freshly rebuilt builder outputs.
@@ -124,6 +126,7 @@ CMake artifact registry matches manifest entries.
 CMake/qmake artifact parity check passed.
 Staged CMake install artifact parity check passed.
 OK cmake-only mod_victms.so
+CMake mod_victms service smoke passed.
 Builder CLI smoke passed: qmake and CMake builder argument handling and create output matched.
 1k builder rebuild verification passed.
 Builder rebuild viewer smoke passed: qmake and CMake viewer loaded rebuilt outputs.
@@ -152,6 +155,16 @@ terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_smoke.log
 terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_smoke.exit
 terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.log
 terra-sdk-web/viewer_verify_output/nav3d/nav3d_1k_cmake_smoke.exit
+```
+
+Service smoke outputs should include Apache logs and metadata responses:
+
+```text
+terra-sdk-web/viewer_verify_output/service_victms_cmake/apache_stdout.log
+terra-sdk-web/viewer_verify_output/service_victms_cmake/apache_stderr.log
+terra-sdk-web/viewer_verify_output/service_victms_cmake/root.xml
+terra-sdk-web/viewer_verify_output/service_victms_cmake/service.xml
+terra-sdk-web/viewer_verify_output/service_victms_cmake/tilemap.xml
 ```
 
 Builder CLI smoke outputs should include qmake and CMake logs plus exit-code files:
