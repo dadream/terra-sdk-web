@@ -8,6 +8,7 @@ This directory keeps the active documentation for the current legacy-core SDK mi
 - [Architecture](ARCHITECTURE.md): short architecture entry point that links to the current panorama.
 - [Build System](BUILD_SYSTEM.md): Docker, CMake, qmake, output layout, and build caveats.
 - [CMake Migration Plan](CMAKE_MIGRATION_PLAN.md): incremental qmake-to-CMake migration plan and `build/verify_cmake_migration.sh` gate that keep Docker and existing verification active.
+- [CMake Migration Round Report](CMAKE_MIGRATION_ROUND_REPORT.md): process report for the current CMake migration round, including scope, flow, validation evidence, commits, and remaining boundaries.
 - [CMake Migration Status](CMAKE_MIGRATION_STATUS.md): current additive CMake checkpoint, validation evidence, known boundaries, and next steps.
 - [CMake Migration Verification](CMAKE_MIGRATION_VERIFICATION.md): full and targeted verification commands for additive CMake migration work.
 - [qmakeconfig to CMake Mapping](QMAKECONFIG_CMAKE_MAPPING.md): Phase 1 mapping from legacy qmakeconfig responsibilities to additive CMake modules.
