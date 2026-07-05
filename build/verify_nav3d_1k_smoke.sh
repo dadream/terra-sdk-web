@@ -13,6 +13,7 @@ if command -v xhost &>/dev/null; then
 fi
 
 TIMEOUT_SECONDS=${NAV3D_TIMEOUT_SECONDS:-45}
+POST_LOAD_SECONDS=${NAV3D_POST_LOAD_SECONDS:-3}
 LOG_FILE=${LOG_FILE:-"${ROOT_DIR}/viewer_verify_output/nav3d/nav3d_1k_smoke.log"}
 EXIT_FILE=${EXIT_FILE:-"${LOG_FILE%.log}.exit"}
 CONTAINER_NAME=${CONTAINER_NAME:-vic_ratman_nav3d_1k_smoke}
@@ -54,6 +55,7 @@ echo "GEORATMAN_DIR: ${NAV3D_GEORATMAN_DIR}"
 echo "GEORATMAN template: ${NAV3D_GEORATMAN_TEMPLATE_DIR}"
 echo "Exit file: ${EXIT_FILE}"
 echo "Timeout: ${TIMEOUT_SECONDS}s"
+echo "Post-load stability window: ${POST_LOAD_SECONDS}s"
 echo "=========================================================="
 
 if [ -n "${NAV3D_GEORATMAN_HOST_DIR}" ]; then
@@ -75,16 +77,34 @@ has_failure_marker() {
         "${LOG_FILE}"
 }
 
-has_required_load_markers() {
-    grep -q "read root OK" "${LOG_FILE}" && \
+has_terrain_load_markers() {
+    grep -q "terrain.data open for reading" "${LOG_FILE}" && \
+    grep -q "terrain.root open for reading" "${LOG_FILE}" && \
+    grep -q "read root OK" "${LOG_FILE}"
+}
+
+has_texture_load_markers() {
     grep -q "successfully parsed tilemap_config" "${LOG_FILE}" && \
+    grep -q "\[read_roots\] built_root_count=1 is_open=true" "${LOG_FILE}" && \
     grep -q "TMS BASE" "${LOG_FILE}"
+}
+
+has_required_load_markers() {
+    has_terrain_load_markers && \
+    has_texture_load_markers && \
+    grep -q "=== BEGIN TERRAIN" "${LOG_FILE}" && \
+    grep -q "START REAL RUN" "${LOG_FILE}"
+}
+
+container_is_running() {
+    docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"
 }
 
 docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
 
 nav3d_status=1
 nav3d_timed_out=1
+ready_seen_at=-1
 if docker run -d \
     --name "${CONTAINER_NAME}" \
     --user "$(id -u):$(id -g)" \
@@ -107,16 +127,21 @@ if docker run -d \
             break
         fi
         if has_required_load_markers; then
-            if grep -q "START REAL RUN" "${LOG_FILE}"; then
-                echo "Smoke check passed: nav3d loaded terrain/texture and entered render loop."
-            else
-                echo "Smoke check passed: nav3d loaded terrain/texture."
+            if ! container_is_running; then
+                nav3d_timed_out=0
+                break
             fi
-            nav3d_status=0
-            nav3d_timed_out=0
-            break
+            if [ "${ready_seen_at}" -lt 0 ]; then
+                ready_seen_at=${i}
+            fi
+            if (( i - ready_seen_at >= POST_LOAD_SECONDS )); then
+                echo "Smoke check passed: nav3d loaded terrain repository, texture tilemap/root, and stayed in render loop."
+                nav3d_status=0
+                nav3d_timed_out=0
+                break
+            fi
         fi
-        if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
+        if ! container_is_running; then
             nav3d_timed_out=0
             break
         fi
@@ -127,6 +152,10 @@ if docker run -d \
     container_exit_code=$(docker inspect -f '{{.State.ExitCode}}' "${CONTAINER_NAME}" 2>/dev/null || true)
     if [ -n "${container_exit_code}" ]; then
         echo "Container exit code: ${container_exit_code}"
+        if [ "${nav3d_status}" = "0" ] && [ "${container_exit_code}" != "0" ]; then
+            echo "Nav3D exited unexpectedly after readiness markers." >> "${LOG_FILE}"
+            nav3d_status=1
+        fi
     fi
     if [ "${nav3d_timed_out}" = "1" ]; then
         echo "Nav3D smoke verification timed out." >> "${LOG_FILE}"
