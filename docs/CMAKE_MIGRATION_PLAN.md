@@ -1,5 +1,13 @@
 # CMake Migration Plan
 
+> **Monorepo checkpoint (2026-07-11):** Physical history import and the
+> integrated CMake build now live in the adjacent `terra-sdk/` repository. This
+> document preserves the original additive migration plan and its decision
+> history. Current paths and remaining phases are defined by
+> `terra-sdk/docs/MONOREPO_MIGRATION.md` and
+> `terra-sdk-web/docs/CMAKE_MIGRATION_STATUS.md`. References below to a CMake
+> root under `terra-sdk-web` describe the pre-monorepo checkpoint.
+
 ## Goal
 
 Build a gradual, reversible migration from the current qmake-based Ratman/CBDAM workspace to CMake while preserving the existing Docker build environment and viewer verification gates. The migration must not change the current source layout or break qmake before CMake covers the same targets.

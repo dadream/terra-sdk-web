@@ -6,7 +6,7 @@ This audit classifies the current `ratman/base` modules by build-system coverage
 
 ## Evidence
 
-Current CMake base targets are defined in `terra-sdk-web/cmake/RatmanBaseTargets.cmake` and validated through `build/cmake_artifacts.tsv`. The source dependency scan covered these directories under `ratman/base/src/vic`:
+Current CMake base targets are defined in `../terra-sdk/cmake/RatmanBaseTargets.cmake` and validated through `build/cmake_artifacts.tsv`. The source dependency scan covered these directories under `ratman/base/src/vic`:
 
 - `math`, `xml`, `img`, `curlstream`, `fetcher`, `qxml`, `mpi`, `gl`, `persistent`.
 

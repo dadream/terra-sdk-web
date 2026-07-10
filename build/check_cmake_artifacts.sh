@@ -6,7 +6,7 @@ ARTIFACT_MANIFEST=${ARTIFACT_MANIFEST:-"${ROOT_DIR}/build/cmake_artifacts.tsv"}
 CMAKE_LIB_DIR=${CMAKE_LIB_DIR:-"${ROOT_DIR}/workspace_old/build/cmake"}
 CMAKE_BIN_DIR=${CMAKE_BIN_DIR:-"${ROOT_DIR}/workspace_old/build/cmake"}
 CMAKE_ARTIFACT_REGISTRY=${CMAKE_ARTIFACT_REGISTRY:-"${CMAKE_LIB_DIR}/terra_sdk_cmake_artifacts.tsv"}
-CMAKE_SL_LIB=${CMAKE_SL_LIB:-"${ROOT_DIR}/workspace_old/build/sl/src/sl/libsl.a"}
+CMAKE_SL_LIB=${CMAKE_SL_LIB:-"${ROOT_DIR}/workspace_old/build/cmake/spacelib/src/sl/libsl.a"}
 LEGACY_SL_LIB=${LEGACY_SL_LIB:-"${ROOT_DIR}/workspace_old/output/lib/libsl.a"}
 QMAKE_LIB_DIR=${QMAKE_LIB_DIR:-"${ROOT_DIR}/workspace_old/output/lib64"}
 QMAKE_BIN_DIR=${QMAKE_BIN_DIR:-"${ROOT_DIR}/workspace_old/output/bin"}
@@ -56,9 +56,6 @@ compare_cmake_artifact_registry() {
         continue
         ;;
     esac
-    if [ "${kind}" = "sl" ]; then
-      continue
-    fi
     key="${kind}:${artifact}:${mode}"
     manifest_entries["${key}"]=1
   done < "${ARTIFACT_MANIFEST}"
@@ -82,7 +79,7 @@ compare_cmake_artifact_registry() {
       continue
     fi
     case "${kind}" in
-      lib|bin|module)
+      sl|lib|bin|module)
         ;;
       *)
         echo "INVALID CMake artifact registry row ${line_no}: unknown kind '${kind}'"

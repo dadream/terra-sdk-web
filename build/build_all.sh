@@ -81,7 +81,6 @@ qmake "${WKSP_DIR}/src/ratman/ratman/ratman.pro" \
     RATMAN_DIR="${WKSP_DIR}/src/ratman/ratman" \
     RATMAN_BUILD_DIR="${BUILD_RATMAN}" \
     QMAKE_CXX=mpicxx QMAKE_CC=mpicc QMAKE_LINK=mpicxx \
-    INCLUDEPATH+="${PREFIX}/include" \
     LIBS+="-L${PREFIX}/lib" >> "${LOG_FILE}" 2>&1
 
 # 先编译所有子模块 (主要是库)
@@ -95,6 +94,12 @@ make -j$(nproc) >> "${LOG_FILE}" 2>&1 || {
 
 echo "   -> 正在安装..." | tee -a "${LOG_FILE}"
 make install >> "${LOG_FILE}" 2>&1
+
+if grep -n "warning:" "${LOG_FILE}"; then
+    echo "Compiler warning gate failed. See ${LOG_FILE}" >&2
+    exit 1
+fi
+echo "Compiler warning gate passed."
 
 echo "=========================================================="
 echo "编译完成！"

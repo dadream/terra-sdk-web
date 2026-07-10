@@ -4,6 +4,8 @@
 
 This document defines the verification entry point for the additive qmake-to-CMake migration. It keeps the current Docker environment and qmake build path active while validating that the new CMake path can build and run the same critical viewer/nav3d checks.
 
+The CMake source root, helper modules, and SDK smoke sources now live in the adjacent `terra-sdk/` monorepo; commands remain in this integration repository.
+
 ## Full Gate
 
 Run the full gate before reviewing or committing CMake migration changes:

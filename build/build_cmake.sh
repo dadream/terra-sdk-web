@@ -3,35 +3,48 @@ set -euo pipefail
 
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 WORKSPACE_DIR=$(cd "${ROOT_DIR}/.." && pwd)
+TERRA_SDK_REPO_DIR=${TERRA_SDK_REPO_DIR:-"${WORKSPACE_DIR}/terra-sdk"}
+TERRA_SDK_BUILD_JOBS=${TERRA_SDK_BUILD_JOBS:-4}
+CMAKE_BUILD_LOG=${CMAKE_BUILD_LOG:-"${ROOT_DIR}/viewer_verify_output/cmake_build_latest.log"}
 
-echo "Starting Docker CMake migration smoke build..."
-echo "Source root: ${WORKSPACE_DIR}"
+if [ ! -f "${TERRA_SDK_REPO_DIR}/CMakeLists.txt" ]; then
+  echo "Missing terra-sdk monorepo: ${TERRA_SDK_REPO_DIR}" >&2
+  exit 1
+fi
+
+echo "Starting Docker Terra SDK monorepo build..."
+echo "Source root: ${TERRA_SDK_REPO_DIR}"
 echo "Install prefix: /wksp/output"
+echo "Build jobs: ${TERRA_SDK_BUILD_JOBS}"
+echo "Build log: ${CMAKE_BUILD_LOG}"
 
 mkdir -p "${ROOT_DIR}/workspace_old"
+mkdir -p "$(dirname "${CMAKE_BUILD_LOG}")"
 
+set +e
 docker run --rm \
-  -v "${ROOT_DIR}:/workspace" \
   -v "${ROOT_DIR}/workspace_old:/wksp" \
-  -v "${WORKSPACE_DIR}/spacelib:/wksp/src/spacelib" \
-  -v "${WORKSPACE_DIR}/ratman:/wksp/src/ratman" \
+  -v "${TERRA_SDK_REPO_DIR}:/wksp/src/terra-sdk" \
   -e PREFIX=/wksp/output \
-  -w /workspace \
+  -e TERRA_SDK_BUILD_JOBS="${TERRA_SDK_BUILD_JOBS}" \
+  -w /wksp/src/terra-sdk \
   qt-dev-env \
   bash -lc '
     set -euo pipefail
-    cmake -S /wksp/src/spacelib -B /wksp/build/sl \
+    if [ -f /wksp/build/cmake/CMakeCache.txt ]; then
+      cached_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" /wksp/build/cmake/CMakeCache.txt)
+      if [ "${cached_source}" != "/wksp/src/terra-sdk" ]; then
+        test "$(realpath -m /wksp/build/cmake)" = "/wksp/build/cmake"
+        echo "Resetting CMake build tree created from ${cached_source:-an unknown source}."
+        cmake -E remove_directory /wksp/build/cmake
+      fi
+    fi
+
+    cmake -S /wksp/src/terra-sdk -B /wksp/build/cmake \
       -DCMAKE_BUILD_TYPE=Release \
-      -DSL_TEST=OFF \
-      -DSL_DOC=OFF
-    cmake --build /wksp/build/sl --target sl --clean-first
-    cmake -S /workspace -B /wksp/build/cmake \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_INSTALL_PREFIX=/wksp/output \
-      -DTERRA_SDK_SOURCE_ROOT=/wksp/src \
-      -DTERRA_SDK_SL_INCLUDE_DIR=/wksp/src/spacelib/src \
-      -DTERRA_SDK_SL_LIBRARY=/wksp/build/sl/src/sl/libsl.a
-    cmake --build /wksp/build/cmake --target terra_sdk_cmake_smoke --clean-first
+      -DCMAKE_INSTALL_PREFIX=/wksp/output
+    cmake --build /wksp/build/cmake --target terra_sdk_cmake_smoke \
+      --clean-first --parallel "${TERRA_SDK_BUILD_JOBS}"
     cd /wksp/build/cmake
     EXPECTED_CTESTS=(
       terra_sdk_base_math_xml_smoke
@@ -63,4 +76,18 @@ docker run --rm \
       exit 1
     fi
     ctest --output-on-failure -R "terra_sdk_.*_smoke"
-  '
+  ' 2>&1 | tee "${CMAKE_BUILD_LOG}"
+build_status=${PIPESTATUS[0]}
+set -e
+
+if [ "${build_status}" -ne 0 ]; then
+  echo "CMake monorepo build failed with status ${build_status}." >&2
+  exit "${build_status}"
+fi
+
+if grep -n "warning:" "${CMAKE_BUILD_LOG}"; then
+  echo "CMake compiler warning gate failed." >&2
+  exit 1
+fi
+
+echo "CMake compiler warning gate passed."

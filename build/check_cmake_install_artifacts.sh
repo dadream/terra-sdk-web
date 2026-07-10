@@ -4,11 +4,18 @@ set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 WORKSPACE_DIR=$(cd "${ROOT_DIR}/.." && pwd)
 
+TERRA_SDK_REPO_DIR=${TERRA_SDK_REPO_DIR:-"${WORKSPACE_DIR}/terra-sdk"}
+
+if [ ! -f "${TERRA_SDK_REPO_DIR}/CMakeLists.txt" ]; then
+  echo "Missing terra-sdk monorepo: ${TERRA_SDK_REPO_DIR}" >&2
+  exit 1
+fi
 ARTIFACT_MANIFEST=${ARTIFACT_MANIFEST:-"${ROOT_DIR}/build/cmake_artifacts.tsv"}
 INSTALL_STAGE=${INSTALL_STAGE:-"${ROOT_DIR}/viewer_verify_output/cmake_install_stage"}
 STAGED_PREFIX_RELATIVE="wksp/output"
 
 QMAKE_LIB_DIR=${QMAKE_LIB_DIR:-"${ROOT_DIR}/workspace_old/output/lib64"}
+QMAKE_SL_LIB=${QMAKE_SL_LIB:-"${ROOT_DIR}/workspace_old/output/lib/libsl.a"}
 QMAKE_BIN_DIR=${QMAKE_BIN_DIR:-"${ROOT_DIR}/workspace_old/output/bin"}
 
 mkdir -p "$(dirname "${INSTALL_STAGE}")"
@@ -47,8 +54,7 @@ mkdir -p "${INSTALL_STAGE_ABS}"
 docker run --rm \
   -v "${ROOT_DIR}:/workspace" \
   -v "${ROOT_DIR}/workspace_old:/wksp" \
-  -v "${WORKSPACE_DIR}/spacelib:/wksp/src/spacelib" \
-  -v "${WORKSPACE_DIR}/ratman:/wksp/src/ratman" \
+  -v "${TERRA_SDK_REPO_DIR}:/wksp/src/terra-sdk" \
   -e CMAKE_INSTALL_STAGE="${DOCKER_INSTALL_STAGE}" \
   -w /workspace \
   qt-dev-env \
@@ -100,8 +106,8 @@ check_manifest_entry() {
 
   case "${kind}" in
     sl)
-      echo "SKIP staged install ${artifact}: spacelib is imported for this migration slice."
-      return
+      staged_path="${STAGED_LIB_DIR}/${artifact}"
+      legacy_path="${QMAKE_SL_LIB}"
       ;;
     lib)
       staged_path="${STAGED_LIB_DIR}/${artifact}"

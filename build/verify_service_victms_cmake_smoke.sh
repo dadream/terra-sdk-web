@@ -4,6 +4,12 @@ set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 WORKSPACE_DIR=$(cd "${ROOT_DIR}/.." && pwd)
 
+TERRA_SDK_REPO_DIR=${TERRA_SDK_REPO_DIR:-"${WORKSPACE_DIR}/terra-sdk"}
+
+if [ ! -f "${TERRA_SDK_REPO_DIR}/CMakeLists.txt" ]; then
+  echo "Missing terra-sdk monorepo: ${TERRA_SDK_REPO_DIR}" >&2
+  exit 1
+fi
 MOD_VICTMS_SO=${MOD_VICTMS_SO:-/wksp/build/cmake/mod_victms.so}
 OUTPUT_DIR=${OUTPUT_DIR:-"${ROOT_DIR}/viewer_verify_output/service_victms_cmake"}
 APACHE_PORT=${APACHE_PORT:-18080}
@@ -34,8 +40,7 @@ docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "${ROOT_DIR}:/workspace" \
   -v "${ROOT_DIR}/workspace_old:/wksp" \
-  -v "${WORKSPACE_DIR}/spacelib:/wksp/src/spacelib" \
-  -v "${WORKSPACE_DIR}/ratman:/wksp/src/ratman" \
+  -v "${TERRA_SDK_REPO_DIR}:/wksp/src/terra-sdk" \
   -e MOD_VICTMS_SO="${MOD_VICTMS_SO}" \
   -e SERVICE_SMOKE_OUTPUT="${DOCKER_OUTPUT_DIR}" \
   -e APACHE_PORT="${APACHE_PORT}" \

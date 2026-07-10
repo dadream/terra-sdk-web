@@ -4,6 +4,8 @@
 
 This document records how the legacy Ratman `qmakeconfig` repository responsibilities are being replaced by additive CMake files. It is a Phase 1 review aid: qmakeconfig remains in place until every active target has CMake coverage and validation evidence.
 
+Current CMake paths in this document are rooted in the adjacent `terra-sdk/` monorepo; `terra-sdk-web` retains only Docker orchestration and verification.
+
 ## Scope
 
 Covered here:
@@ -27,7 +29,7 @@ Not covered yet:
 | --- | --- | --- | --- |
 | `default/default_pre.pri` | default CONFIG, thread/staticlib defaults, lib32/lib64 selection, PREFIX-derived install paths | `cmake/CompilerOptions.cmake`, `cmake/InstallLayout.cmake` | covered for current Docker/Linux build |
 | `default/default_post.pri` | Debug/Release selection, target suffixes, output dirs, large-file macros, release optimization flags | `cmake/CompilerOptions.cmake`, target properties in helper modules | covered except qmake target suffix compatibility is not used by current Release gate |
-| `xvic/xvic_sl.pri` | SL include/library lookup and ISO C feature macros | `build/build_cmake.sh` builds spacelib; `terra_sdk_sl` imports headers/library | covered |
+| `xvic/xvic_sl.pri` | SL include/library lookup and legacy ISO C feature macros | in-tree `sl` plus `terra_sdk_sl`; CMake no longer needs the ISO macros after `std::lrint` migration | covered; qmake macros remain until qmake retirement |
 | `xvic/xvic_curl.pri`, `xvic_zlib.pri` | system libcurl/zlib lookup and link flags | `terra_sdk_curl`, `terra_sdk_zlib` | covered |
 | `xvic_mpi.pri` | MPI include/link flags | `terra_sdk_mpi` | covered for C++ targets |
 | `xvic_gdal.pri`, `xvic_shp.pri` | GDAL and Shapelib lookup | `terra_sdk_gdal`, `terra_sdk_shp` | covered |
